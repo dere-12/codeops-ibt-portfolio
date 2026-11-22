@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DishesModule } from '../dishes/dishes.module';
 import { RestaurantsModule } from '../restaurants/restaurants.module';
+import { ApiKeyGuard } from '../common/guards/api-key.guard';
 import { OrdersController } from './orders.controller';
 import { RestaurantOrdersController } from './restaurant-orders.controller';
 import { OrdersService } from './orders.service';
@@ -12,6 +13,7 @@ import { InMemoryOrderRepository } from './order.repository';
   controllers: [OrdersController, RestaurantOrdersController],
   providers: [
     OrdersService,
+    ApiKeyGuard,
     {
       provide: ORDER_REPOSITORY,
       useClass: InMemoryOrderRepository,

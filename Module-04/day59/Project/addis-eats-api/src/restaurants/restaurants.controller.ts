@@ -11,9 +11,10 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Page } from '../common/page';
+import { ParseAreaPipe } from '../common/pipes/parse-area.pipe';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { FindRestaurantsQuery } from './dto/find-restaurants.query';
-import type { Restaurant } from './restaurant.types';
+import type { Area, Restaurant } from './restaurant.types';
 import { RestaurantsService } from './restaurants.service';
 
 @Controller('restaurants')
@@ -22,8 +23,11 @@ export class RestaurantsController {
 
   @Get()
   @Header('Cache-Control', 'public, max-age=60')
-  findAll(@Query() query: FindRestaurantsQuery): Page<Partial<Restaurant>> {
-    return this.restaurantsService.findAll(query);
+  findAll(
+    @Query() query: FindRestaurantsQuery,
+    @Query('area', ParseAreaPipe) area?: Area,
+  ): Page<Partial<Restaurant>> {
+    return this.restaurantsService.findAll(query, area);
   }
 
   @Get(':id')

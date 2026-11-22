@@ -8,17 +8,12 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { AREAS, type Area } from '../restaurant.types';
 
 const RESTAURANT_FIELDS = ['id', 'name', 'area', 'isOpen'] as const;
 
 type RestaurantField = (typeof RESTAURANT_FIELDS)[number];
 
 export class FindRestaurantsQuery {
-  @IsOptional()
-  @IsIn([...AREAS])
-  area?: Area;
-
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => {
     if (value === 'true') return true;

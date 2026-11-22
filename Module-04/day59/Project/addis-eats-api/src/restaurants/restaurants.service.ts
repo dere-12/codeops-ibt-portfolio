@@ -3,7 +3,11 @@ import { ResourceNotFoundError } from '../common/errors/resource-not-found.error
 import type { Page } from '../common/page';
 import { RESTAURANT_REPOSITORY } from './restaurant.tokens';
 import type { RestaurantRepository } from './restaurants.repository';
-import type { CreateRestaurantInput, Restaurant } from './restaurant.types';
+import type {
+  Area,
+  CreateRestaurantInput,
+  Restaurant,
+} from './restaurant.types';
 import type { FindRestaurantsQuery } from './dto/find-restaurants.query';
 
 @Injectable()
@@ -13,12 +17,12 @@ export class RestaurantsService {
     private readonly repository: RestaurantRepository,
   ) {}
 
-  findAll(query: FindRestaurantsQuery): Page<Partial<Restaurant>> {
+  findAll(query: FindRestaurantsQuery, area?: Area): Page<Partial<Restaurant>> {
     let restaurants = this.repository.all();
 
-    if (query.area) {
+    if (area) {
       restaurants = restaurants.filter(
-        (restaurant) => restaurant.area === query.area,
+        (restaurant) => restaurant.area === area,
       );
     }
 

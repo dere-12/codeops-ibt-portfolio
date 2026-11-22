@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ParseIntPipe, Query } from '@nestjs/common';
 import { AppService } from './app.service';
 
 @Controller()
@@ -8,5 +8,11 @@ export class AppController {
   @Get()
   getHello(): string {
     return this.appService.getHello();
+  }
+
+  // Exercise-only(day59) endpoint for demonstrating the five-second timeout.
+  @Get('slow')
+  slow(@Query('ms', ParseIntPipe) milliseconds: number) {
+    return this.appService.delay(milliseconds);
   }
 }
