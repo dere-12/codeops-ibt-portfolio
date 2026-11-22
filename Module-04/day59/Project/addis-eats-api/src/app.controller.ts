@@ -10,7 +10,7 @@ export class AppController {
     return this.appService.getHello();
   }
 
-  // Exercise-only(day59) endpoint for demonstrating the five-second timeout.
+  // Exercise-only(for day59 only) endpoint for demonstrating the five-second timeout.
   @Get('slow')
   slow(@Query('ms', ParseIntPipe) milliseconds: number) {
     return this.appService.delay(milliseconds);

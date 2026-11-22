@@ -6,7 +6,7 @@ export class AppService {
     return 'Hello World!';
   }
 
-  // Exercise-only(day59) method/handler for demonstrating the five-second timeout.
+  // Exercise-only(for day59 only) method/handler for demonstrating the five-second timeout.
   async delay(
     milliseconds: number,
   ): Promise<{ delayMs: number; message: string }> {
