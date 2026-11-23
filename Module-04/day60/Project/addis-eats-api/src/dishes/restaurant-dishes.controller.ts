@@ -1,10 +1,17 @@
 import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
-import type { Page } from '../common/page';
 import { RestaurantsService } from '../restaurants/restaurants.service';
-import type { Dish } from './dish.types';
+import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
 
+@ApiTags('dishes')
 @Controller('restaurants/:restaurantId/dishes')
 export class RestaurantDishesController {
   constructor(
@@ -13,21 +20,35 @@ export class RestaurantDishesController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'List dishes belonging to a restaurant' })
+  @ApiOkResponse({ type: PagedDishDto })
+  @ApiBadRequestResponse({
+    description: 'The restaurant ID must be an integer',
+  })
+  @ApiNotFoundResponse({ description: 'The restaurant does not exist' })
   @Header('Cache-Control', 'public, max-age=60')
   findByRestaurant(
     @Param('restaurantId', ParseIntPipe) restaurantId: number,
-  ): Page<Dish> {
+  ): PagedDishDto {
     this.restaurantsService.findOne(restaurantId);
 
     return this.dishesService.findByRestaurant(restaurantId);
   }
 
   @Get(':dishId')
+  @ApiOperation({ summary: 'Get one dish belonging to a restaurant' })
+  @ApiOkResponse({ type: DishDto })
+  @ApiBadRequestResponse({
+    description: 'A restaurant or dish ID must be an integer',
+  })
+  @ApiNotFoundResponse({
+    description: 'The restaurant or its requested dish does not exist',
+  })
   @Header('Cache-Control', 'public, max-age=60')
   findOneForRestaurant(
     @Param('restaurantId', ParseIntPipe) restaurantId: number,
     @Param('dishId', ParseIntPipe) dishId: number,
-  ): Dish {
+  ): DishDto {
     this.restaurantsService.findOne(restaurantId);
     const dish = this.dishesService.findOne(dishId);
 

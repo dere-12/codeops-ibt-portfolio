@@ -9,39 +9,72 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
-import type { Page } from '../common/page';
 import { ParseAreaPipe } from '../common/pipes/parse-area.pipe';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { FindRestaurantsQuery } from './dto/find-restaurants.query';
-import type { Area, Restaurant } from './restaurant.types';
+import {
+  PagedRestaurantDto,
+  RestaurantDto,
+} from './dto/restaurant-response.dto';
+import type { Area } from './restaurant.types';
 import { RestaurantsService } from './restaurants.service';
 
+@ApiTags('restaurants')
 @Controller('restaurants')
 export class RestaurantsController {
   constructor(private readonly restaurantsService: RestaurantsService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'List restaurants, optionally filtered by area or availability',
+  })
+  @ApiOkResponse({ type: PagedRestaurantDto })
+  @ApiBadRequestResponse({
+    description: 'An area or query parameter is invalid',
+  })
   @Header('Cache-Control', 'public, max-age=60')
   findAll(
     @Query() query: FindRestaurantsQuery,
     @Query('area', ParseAreaPipe) area?: Area,
-  ): Page<Partial<Restaurant>> {
+  ): PagedRestaurantDto {
     return this.restaurantsService.findAll(query, area);
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get one restaurant by ID' })
+  @ApiOkResponse({ type: RestaurantDto })
+  @ApiBadRequestResponse({
+    description: 'The restaurant ID must be an integer',
+  })
+  @ApiNotFoundResponse({ description: 'The restaurant does not exist' })
   @Header('Cache-Control', 'public, max-age=60')
-  findOne(@Param('id', ParseIntPipe) id: number): Restaurant {
+  findOne(@Param('id', ParseIntPipe) id: number): RestaurantDto {
     return this.restaurantsService.findOne(id);
   }
 
   @Post()
+  @ApiOperation({ summary: 'Create a restaurant' })
+  @ApiCreatedResponse({
+    type: RestaurantDto,
+    description: 'Restaurant created',
+  })
+  @ApiBadRequestResponse({
+    description: 'The restaurant data failed validation',
+  })
   @Header('Cache-Control', 'no-store')
   create(
     @Body() dto: CreateRestaurantDto,
     @Res({ passthrough: true }) response: Response,
-  ): Restaurant {
+  ): RestaurantDto {
     const restaurant = this.restaurantsService.create(dto);
 
     response.setHeader('Location', `/api/v1/restaurants/${restaurant.id}`);

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
 import type { Page } from '../common/page';
 import { DishNotOnMenuError } from '../dishes/dish.errors';
@@ -33,7 +34,10 @@ export class OrdersService {
     private readonly repository: OrderRepository,
     private readonly restaurantsService: RestaurantsService,
     private readonly dishesService: DishesService,
-  ) {}
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(OrdersService.name);
+  }
 
   findAll(query: FindOrdersQuery): Page<Order> {
     let orders = this.repository.all();
@@ -150,6 +154,10 @@ export class OrdersService {
     };
 
     this.repository.add(order);
+
+    // Pino attaches the current request ID from AsyncLocalStorage automatically.
+    this.logger.info({ orderId: order.id, area: order.area }, 'order created');
+
     return order;
   }
 

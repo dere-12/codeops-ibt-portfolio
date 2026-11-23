@@ -1,3 +1,4 @@
+import type { PinoLogger } from 'nestjs-pino';
 import {
   InMemoryOrderRepository,
   OrderNotFoundError,
@@ -8,6 +9,25 @@ import { DishesService } from '../dishes/dishes.service';
 import { InMemoryRestaurantRepository } from '../restaurants/restaurants.repository';
 import { RestaurantsService } from '../restaurants/restaurants.service';
 
+let loggerContext = 'scratch-main';
+
+const scratchLogger = {
+  setContext(context: string): void {
+    loggerContext = context;
+  },
+
+  info(fields: Record<string, unknown>, message: string): void {
+    console.log(
+      JSON.stringify({
+        level: 'info',
+        ...fields,
+        context: loggerContext,
+        msg: message,
+      }),
+    );
+  },
+} as unknown as PinoLogger;
+
 const orderRepository = new InMemoryOrderRepository();
 const restaurantRepository = new InMemoryRestaurantRepository();
 const restaurantsService = new RestaurantsService(restaurantRepository);
@@ -15,10 +35,12 @@ const dishesService = new DishesService(
   new InMemoryDishRepository(),
   restaurantRepository,
 );
+
 const ordersService = new OrdersService(
   orderRepository,
   restaurantsService,
   dishesService,
+  scratchLogger,
 );
 
 const order = ordersService.findOne(1);

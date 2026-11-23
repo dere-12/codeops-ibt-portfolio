@@ -15,6 +15,10 @@ const ORDER_SORT_FIELDS = [
 type OrderSortField = (typeof ORDER_SORT_FIELDS)[number];
 
 export class FindOrdersQuery {
+  /**
+   * Comma-separated order statuses to include.
+   * @example "PENDING,PREPARING"
+   */
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.split(',') : value,
@@ -23,10 +27,18 @@ export class FindOrdersQuery {
   @IsIn([...ORDER_STATUSES], { each: true })
   status?: OrderStatus[];
 
+  /**
+   * Filter orders by delivery area.
+   * @example "Bole"
+   */
   @IsOptional()
   @IsIn([...AREAS])
   area?: Area;
 
+  /**
+   * Maximum number of orders to return (1–50).
+   * @example 20
+   */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -34,12 +46,20 @@ export class FindOrdersQuery {
   @Max(50)
   limit = 20;
 
+  /**
+   * Number of matching orders to skip.
+   * @example 0
+   */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   offset = 0;
 
+  /**
+   * Sort field; prefix with '-' for descending order.
+   * @example "-totalSantim"
+   */
   @IsOptional()
   @IsIn([...ORDER_SORT_FIELDS])
   sort: OrderSortField = 'customer';

@@ -1,9 +1,16 @@
 import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
-import type { Page } from '../common/page';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { RestaurantsService } from '../restaurants/restaurants.service';
-import type { Order } from './order.types';
+import { PagedOrderDto } from './dto/order-response.dto';
 import { OrdersService } from './orders.service';
 
+@ApiTags('orders')
 @Controller('restaurants/:restaurantId/orders')
 export class RestaurantOrdersController {
   constructor(
@@ -12,10 +19,16 @@ export class RestaurantOrdersController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'List orders placed with a restaurant' })
+  @ApiOkResponse({ type: PagedOrderDto })
+  @ApiBadRequestResponse({
+    description: 'The restaurant ID must be an integer',
+  })
+  @ApiNotFoundResponse({ description: 'The restaurant does not exist' })
   @Header('Cache-Control', 'no-store')
   findByRestaurant(
     @Param('restaurantId', ParseIntPipe) restaurantId: number,
-  ): Page<Order> {
+  ): PagedOrderDto {
     this.restaurantsService.findOne(restaurantId);
 
     return this.ordersService.findByRestaurant(restaurantId);

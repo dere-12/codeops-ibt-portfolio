@@ -9,37 +9,65 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
-import type { Page } from '../common/page';
 import { CreateDishDto } from './dto/create-dish.dto';
-import type { Dish } from './dish.types';
+import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
 
+@ApiTags('dishes')
 @Controller('dishes')
 export class DishesController {
   constructor(private readonly dishesService: DishesService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'List dishes, optionally filtered by restaurant ID',
+  })
+  @ApiOkResponse({ type: PagedDishDto })
+  @ApiBadRequestResponse({
+    description: 'The restaurantId query parameter must be an integer',
+  })
   @Header('Cache-Control', 'public, max-age=60')
   findAll(
     @Query('restaurantId', new ParseIntPipe({ optional: true }))
     restaurantId?: number,
-  ): Page<Dish> {
+  ): PagedDishDto {
     return this.dishesService.findAll(restaurantId);
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get one dish by ID' })
+  @ApiOkResponse({ type: DishDto })
+  @ApiBadRequestResponse({ description: 'The dish ID must be an integer' })
+  @ApiNotFoundResponse({ description: 'The dish does not exist' })
   @Header('Cache-Control', 'public, max-age=60')
-  findOne(@Param('id', ParseIntPipe) id: number): Dish {
+  findOne(@Param('id', ParseIntPipe) id: number): DishDto {
     return this.dishesService.findOne(id);
   }
 
   @Post()
+  @ApiOperation({ summary: 'Create a dish for a restaurant' })
+  @ApiCreatedResponse({
+    type: DishDto,
+    description: 'Dish created',
+  })
+  @ApiBadRequestResponse({ description: 'The dish data failed validation' })
+  @ApiNotFoundResponse({
+    description: 'The selected restaurant does not exist',
+  })
   @Header('Cache-Control', 'no-store')
   create(
     @Body() dto: CreateDishDto,
     @Res({ passthrough: true }) response: Response,
-  ): Dish {
+  ): DishDto {
     const dish = this.dishesService.create(dto);
 
     response.setHeader('Location', `/api/v1/dishes/${dish.id}`);
