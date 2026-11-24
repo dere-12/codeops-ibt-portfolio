@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -18,6 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { Public } from '../common/decorators/public.decorator';
 import { CreateDishDto } from './dto/create-dish.dto';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
@@ -27,6 +29,7 @@ import { DishesService } from './dishes.service';
 export class DishesController {
   constructor(private readonly dishesService: DishesService) {}
 
+  @Public()
   @Get()
   @ApiOperation({
     summary: 'List dishes, optionally filtered by restaurant ID',
@@ -43,6 +46,7 @@ export class DishesController {
     return this.dishesService.findAll(restaurantId);
   }
 
+  @Public()
   @Get(':id')
   @ApiOperation({ summary: 'Get one dish by ID' })
   @ApiOkResponse({ type: DishDto })
@@ -54,6 +58,7 @@ export class DishesController {
   }
 
   @Post()
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a dish for a restaurant' })
   @ApiCreatedResponse({
     type: DishDto,

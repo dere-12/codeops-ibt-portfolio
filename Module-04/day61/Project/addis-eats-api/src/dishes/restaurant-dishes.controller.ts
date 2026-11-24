@@ -6,6 +6,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Public } from '../common/decorators/public.decorator';
 import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
 import { RestaurantsService } from '../restaurants/restaurants.service';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
@@ -19,6 +20,7 @@ export class RestaurantDishesController {
     private readonly dishesService: DishesService,
   ) {}
 
+  @Public()
   @Get()
   @ApiOperation({ summary: 'List dishes belonging to a restaurant' })
   @ApiOkResponse({ type: PagedDishDto })
@@ -35,6 +37,7 @@ export class RestaurantDishesController {
     return this.dishesService.findByRestaurant(restaurantId);
   }
 
+  @Public()
   @Get(':dishId')
   @ApiOperation({ summary: 'Get one dish belonging to a restaurant' })
   @ApiOkResponse({ type: DishDto })

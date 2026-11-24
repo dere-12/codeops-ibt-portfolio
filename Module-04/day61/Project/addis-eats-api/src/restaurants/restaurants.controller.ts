@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -19,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ParseAreaPipe } from '../common/pipes/parse-area.pipe';
+import { Public } from '../common/decorators/public.decorator';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { FindRestaurantsQuery } from './dto/find-restaurants.query';
 import {
@@ -33,6 +35,7 @@ import { RestaurantsService } from './restaurants.service';
 export class RestaurantsController {
   constructor(private readonly restaurantsService: RestaurantsService) {}
 
+  @Public()
   @Get()
   @ApiOperation({
     summary: 'List restaurants, optionally filtered by area or availability',
@@ -49,6 +52,7 @@ export class RestaurantsController {
     return this.restaurantsService.findAll(query, area);
   }
 
+  @Public()
   @Get(':id')
   @ApiOperation({ summary: 'Get one restaurant by ID' })
   @ApiOkResponse({ type: RestaurantDto })
@@ -62,6 +66,7 @@ export class RestaurantsController {
   }
 
   @Post()
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a restaurant' })
   @ApiCreatedResponse({
     type: RestaurantDto,

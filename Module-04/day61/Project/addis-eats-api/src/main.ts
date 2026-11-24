@@ -31,8 +31,9 @@ async function bootstrap(): Promise<void> {
     .addTag('restaurants', 'Restaurants that accept food orders')
     .addTag('dishes', 'Dishes available on restaurant menus')
     .addTag('orders', 'Customer orders and their status')
+    .addTag('auth', 'User registration and authentication')
     .addTag('system', 'Application and Day59 demonstration endpoints')
-    .addApiKey({ type: 'apiKey', name: 'x-api-key', in: 'header' }, 'apiKey')
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);

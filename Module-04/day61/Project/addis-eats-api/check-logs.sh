@@ -18,8 +18,12 @@ failed=0
 # These values should be replaced by [redacted], or must not be present at all.
 sensitive_fields=(
   'authorization'
-  'x-api-key'
+  'cookie'
+  'accessToken'
+  'refreshToken'
   'password'
+  'passwordHash'
+  'refreshHash'
   'phone'
   'telebirrPhone'
 )

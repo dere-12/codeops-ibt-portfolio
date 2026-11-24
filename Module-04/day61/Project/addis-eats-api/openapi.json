@@ -115,8 +115,16 @@
           },
           "400": {
             "description": "An order filter, sort or paging parameter is invalid"
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "List orders, newest first, filtered by status or area",
         "tags": [
           "orders"
@@ -149,6 +157,9 @@
           "400": {
             "description": "The order data failed validation"
           },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
           "404": {
             "description": "The restaurant or a selected dish does not exist"
           },
@@ -159,6 +170,11 @@
             "description": "One or more selected dishes do not belong to this restaurant"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Place an order using dish IDs and quantities",
         "tags": [
           "orders"
@@ -192,10 +208,18 @@
           "400": {
             "description": "The order ID must be an integer"
           },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
           "404": {
             "description": "The order does not exist"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Get one order by ID",
         "tags": [
           "orders"
@@ -221,15 +245,12 @@
             "description": "The order ID must be an integer"
           },
           "401": {
-            "description": "The x-api-key header is required"
-          },
-          "403": {
-            "description": "The supplied API key is invalid"
+            "description": "A valid Bearer access token is required"
           }
         },
         "security": [
           {
-            "apiKey": []
+            "bearer": []
           }
         ],
         "summary": "Delete an order by ID",
@@ -275,6 +296,9 @@
           "400": {
             "description": "The order ID or status is invalid"
           },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
           "403": {
             "description": "The current request has no staff role"
           },
@@ -285,6 +309,11 @@
             "description": "The requested status transition is not allowed"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Update an order status using an allowed transition",
         "tags": [
           "orders"
@@ -318,10 +347,18 @@
           "400": {
             "description": "The restaurant ID must be an integer"
           },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
           "404": {
             "description": "The restaurant does not exist"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "List orders placed with a restaurant",
         "tags": [
           "orders"
@@ -460,6 +497,11 @@
             "description": "The restaurant data failed validation"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Create a restaurant",
         "tags": [
           "restaurants"
@@ -567,6 +609,11 @@
             "description": "The selected restaurant does not exist"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Create a dish for a restaurant",
         "tags": [
           "dishes"
@@ -691,6 +738,141 @@
           "dishes"
         ]
       }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The email is already registered"
+          }
+        },
+        "summary": "Register a customer account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          }
+        },
+        "summary": "Authenticate and receive an access/refresh token pair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid refresh token"
+          }
+        },
+        "summary": "Rotate the access and refresh token pair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Authenticated user information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return the authenticated user",
+        "tags": [
+          "auth"
+        ]
+      }
     }
   },
   "info": {
@@ -713,6 +895,10 @@
       "description": "Customer orders and their status"
     },
     {
+      "name": "auth",
+      "description": "User registration and authentication"
+    },
+    {
       "name": "system",
       "description": "Application and Day59 demonstration endpoints"
     }
@@ -720,10 +906,10 @@
   "servers": [],
   "components": {
     "securitySchemes": {
-      "apiKey": {
-        "type": "apiKey",
-        "in": "header",
-        "name": "x-api-key"
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
       }
     },
     "schemas": {
@@ -1215,6 +1401,103 @@
           "restaurantId",
           "name",
           "priceSantim"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@mesob.test"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "MesobCustomer123!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 7
+          },
+          "email": {
+            "type": "string",
+            "example": "customer@mesob.test"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "staff"
+              ]
+            },
+            "example": [
+              "customer"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "roles"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@mesob.test"
+          },
+          "password": {
+            "type": "string",
+            "example": "MesobCustomer123!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "TokenPairDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Short-lived access token."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Longer-lived refresh token."
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token returned by login or refresh."
+          }
+        },
+        "required": [
+          "refreshToken"
         ]
       }
     }

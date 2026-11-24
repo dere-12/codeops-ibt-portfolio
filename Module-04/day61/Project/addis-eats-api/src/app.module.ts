@@ -10,6 +10,8 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
 import { RolesGuard } from './common/guards/roles.guard';
+import { AuthModule } from './auth/auth.module';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { OrdersModule } from './orders/orders.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { DishesModule } from './dishes/dishes.module';
@@ -36,13 +38,21 @@ import { DishesModule } from './dishes/dishes.module';
         redact: {
           paths: [
             'req.headers.authorization',
-            "req.headers['x-api-key']",
+            'req.headers.cookie',
             'req.body.password',
+            'req.body.accessToken',
+            'req.body.passwordHash',
+            'req.body.refreshHash',
+            'req.body.refreshToken',
             'req.body.phone',
             'req.body.telebirrPhone',
             'authorization',
-            'x-api-key',
+            'cookie',
+            'accessToken',
             'password',
+            'refreshToken',
+            'passwordHash',
+            'refreshHash',
             'phone',
             'telebirrPhone',
             '*.phone',
@@ -60,10 +70,12 @@ import { DishesModule } from './dishes/dishes.module';
     OrdersModule,
     RestaurantsModule,
     DishesModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: TimeoutInterceptor },

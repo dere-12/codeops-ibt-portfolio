@@ -12,10 +12,10 @@ import {
   Post,
   Query,
   Res,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -23,13 +23,11 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiResponse,
-  ApiSecurity,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Roles } from '../common/decorators/roles.decorator';
-import { ApiKeyGuard } from '../common/guards/api-key.guard';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { FindOrdersQuery } from './dto/find-orders.query';
 import { OrderDto, PagedOrderDto } from './dto/order-response.dto';
@@ -37,6 +35,10 @@ import { UpdateStatusDto } from './dto/update-status.dto';
 import { OrdersService } from './orders.service';
 
 @ApiTags('orders')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({
+  description: 'A valid Bearer access token is required',
+})
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
@@ -115,18 +117,14 @@ export class OrdersController {
     return this.ordersService.updateStatus(id, dto.status);
   }
 
-  @UseGuards(ApiKeyGuard)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete an order by ID' })
-  @ApiSecurity('apiKey')
   @ApiResponse({
     status: 204,
     description:
       'Order deleted; deleting a missing ID is also treated as no content',
   })
   @ApiBadRequestResponse({ description: 'The order ID must be an integer' })
-  @ApiUnauthorizedResponse({ description: 'The x-api-key header is required' })
-  @ApiForbiddenResponse({ description: 'The supplied API key is invalid' })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Header('Cache-Control', 'no-store')
   remove(@Param('id', ParseIntPipe) id: number): void {

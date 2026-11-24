@@ -1,7 +1,9 @@
 import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiNotFoundResponse,
+  ApiUnauthorizedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -11,6 +13,10 @@ import { PagedOrderDto } from './dto/order-response.dto';
 import { OrdersService } from './orders.service';
 
 @ApiTags('orders')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({
+  description: 'A valid Bearer access token is required',
+})
 @Controller('restaurants/:restaurantId/orders')
 export class RestaurantOrdersController {
   constructor(
