@@ -21,7 +21,6 @@ import { DishesModule } from './dishes/dishes.module';
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',
 
-        // Reuse an incoming request ID or generate one before request logging starts.
         genReqId: (req) => {
           const incomingId = req.headers['x-request-id'];
 
@@ -30,12 +29,10 @@ import { DishesModule } from './dishes/dishes.module';
             : randomUUID();
         },
 
-        // Bind the ID as a top-level field on request and service log records.
         customProps: (req) => ({
           requestId: (req as typeof req & { id: string }).id,
         }),
 
-        // Redact sensitive values before any log line is written.
         redact: {
           paths: [
             'req.headers.authorization',
@@ -54,7 +51,6 @@ import { DishesModule } from './dishes/dishes.module';
           censor: '[redacted]',
         },
 
-        // Human-readable on a laptop; JSON everywhere else.
         transport:
           process.env.NODE_ENV === 'development'
             ? { target: 'pino-pretty' }

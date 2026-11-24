@@ -155,7 +155,6 @@ export class OrdersService {
 
     this.repository.add(order);
 
-    // Pino attaches the current request ID from AsyncLocalStorage automatically.
     this.logger.info({ orderId: order.id, area: order.area }, 'order created');
 
     return order;

@@ -10,7 +10,6 @@ import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
-  // Use Pino for NestJS system logs and existing Logger instances.
   app.useLogger(app.get(Logger));
 
   app.setGlobalPrefix('api');
@@ -38,7 +37,6 @@ async function bootstrap(): Promise<void> {
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
 
-  // Keep the interactive documentation out of production.
   if (process.env.NODE_ENV !== 'production') {
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: {
@@ -47,7 +45,6 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  // Export the OpenAPI document without starting the HTTP server.
   if (process.env.EXPORT_OPENAPI) {
     writeFileSync('openapi.json', JSON.stringify(document, null, 2));
     await app.close();
