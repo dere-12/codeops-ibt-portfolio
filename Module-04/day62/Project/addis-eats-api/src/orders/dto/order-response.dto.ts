@@ -41,6 +41,14 @@ export class OrderDto implements Order {
    */
   customer!: string;
 
+  /** User ID of the customer who owns the order. */
+  @ApiProperty({ example: 1 })
+  customerId!: number;
+
+  /** User ID of the courier assigned to the order, when assigned. */
+  @ApiProperty({ required: false, example: 3 })
+  courierId?: number;
+
   /**
    * Delivery area.
    * @example "Bole"
@@ -59,11 +67,11 @@ export class OrderDto implements Order {
    */
   restaurantId!: number;
 
-  /** Dish names, prices and quantities recorded for this order. */
+  /** Dish names, prices and quantities recorded on the order. */
   @ApiProperty({
     type: [OrderDishDto],
     description:
-      'Dish names, unit prices and quantities recorded for this order.',
+      'Dish names, unit prices and quantities recorded on the order.',
     example: [{ name: 'Doro Wat', priceSantim: 32000, quantity: 2 }],
   })
   dishes!: OrderDishDto[];

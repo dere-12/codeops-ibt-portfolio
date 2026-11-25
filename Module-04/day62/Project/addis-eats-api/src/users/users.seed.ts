@@ -19,10 +19,19 @@ export const USERS_SEED: User[] = [
   },
   {
     id: 3,
-    email: 'second.customer@mesob.test',
+    email: 'courier@mesob.test',
     passwordHash:
-      '$argon2id$v=19$m=65536,t=3,p=4$Sit81NjwSioayyp1RJRabA$LJXePs66vtw+Dwxnhw0/Qgw4XI1A0dyWMs9trmYu/Nk',
-    roles: ['customer'],
+      '$argon2id$v=19$m=65536,t=3,p=4$Nj8jGdjRW0DBMY0ewMncCQ$gLiwqv+V07mHvIDbssoQAclS+QIuy1Jkj/cuqu+b1Vc',
+    roles: ['courier'],
+    refreshHash: null,
+  },
+  {
+    id: 4,
+    email: 'restaurant@mesob.test',
+    passwordHash:
+      '$argon2id$v=19$m=65536,t=3,p=4$KPoEK8NG/9pQuJKXcmLByw$f5nES9kQLa1Q1/rVhSaobpSCM1RTlBVpI0LbHGKypVo',
+    roles: ['customer', 'restaurant'],
+    restaurantId: 1,
     refreshHash: null,
   },
 ];

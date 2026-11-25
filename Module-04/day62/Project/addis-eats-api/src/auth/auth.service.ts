@@ -85,6 +85,9 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       roles: user.roles,
+      ...(user.restaurantId !== undefined
+        ? { restaurantId: user.restaurantId }
+        : {}),
     };
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -113,6 +116,9 @@ export class AuthService {
       id: user.id,
       email: user.email,
       roles: user.roles,
+      ...(user.restaurantId !== undefined
+        ? { restaurantId: user.restaurantId }
+        : {}),
     };
   }
 }

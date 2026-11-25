@@ -5,6 +5,7 @@ export interface AccessTokenPayload {
   sub: number;
   email: string;
   roles: Role[];
+  restaurantId?: number;
 }
 
 export interface RefreshTokenPayload {
@@ -15,6 +16,7 @@ export interface AuthenticatedUser {
   id: number;
   email: string;
   roles: Role[];
+  restaurantId?: number;
 }
 
 export type AuthenticatedRequest = Request & {

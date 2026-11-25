@@ -33,6 +33,7 @@
 - Successful creation returns `201 Created` and a `Location` header.
 - Successful deletion returns `204 No Content`.
 - Deleting an already deleted resource also returns `204 No Content`.
+- `DELETE /orders/:id` cancels the order by changing its status to `CANCELLED`; it does not remove the order record. A successful cancellation returns `204 No Content`.
 
 ## Order creation
 

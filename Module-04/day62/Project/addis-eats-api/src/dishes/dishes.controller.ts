@@ -8,11 +8,13 @@ import {
   Post,
   Query,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -20,6 +22,8 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import { RestaurantOwnershipGuard } from '../common/guards/restaurant-ownership.guard';
 import { CreateDishDto } from './dto/create-dish.dto';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
@@ -58,6 +62,8 @@ export class DishesController {
   }
 
   @Post()
+  @Roles('restaurant')
+  @UseGuards(RestaurantOwnershipGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a dish for a restaurant' })
   @ApiCreatedResponse({
@@ -65,8 +71,12 @@ export class DishesController {
     description: 'Dish created',
   })
   @ApiBadRequestResponse({ description: 'The dish data failed validation' })
+  @ApiForbiddenResponse({
+    description: 'Only restaurant users may create dishes for their restaurant',
+  })
   @ApiNotFoundResponse({
-    description: 'The selected restaurant does not exist',
+    description:
+      'The selected restaurant does not exist or is not linked to this user',
   })
   @Header('Cache-Control', 'no-store')
   create(

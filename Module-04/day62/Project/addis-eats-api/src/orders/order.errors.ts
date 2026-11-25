@@ -4,6 +4,7 @@ import type { OrderStatus } from './order.types';
 export class OrderNotFoundError extends ResourceNotFoundError {
   constructor(id: number) {
     super('Order', id);
+    this.message = 'Order not found.';
     this.name = 'OrderNotFoundError';
   }
 }

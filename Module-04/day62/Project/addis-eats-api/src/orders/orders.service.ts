@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
 import type { Page } from '../common/page';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { DishNotOnMenuError } from '../dishes/dish.errors';
 import { DishesService } from '../dishes/dishes.service';
 import { RestaurantClosedError } from '../restaurants/restaurant.errors';
@@ -39,8 +40,19 @@ export class OrdersService {
     this.logger.setContext(OrdersService.name);
   }
 
-  findAll(query: FindOrdersQuery): Page<Order> {
+  findAll(query: FindOrdersQuery, user: AuthenticatedUser): Page<Order> {
     let orders = this.repository.all();
+
+    if (!user.roles.includes('staff')) {
+      const canReadOwnOrders = user.roles.includes('customer');
+      const canReadAssignedOrders = user.roles.includes('courier');
+
+      orders = orders.filter(
+        (order) =>
+          (canReadOwnOrders && order.customerId === user.id) ||
+          (canReadAssignedOrders && order.courierId === user.id),
+      );
+    }
 
     if (query.status !== undefined) {
       orders = orders.filter((order) => query.status!.includes(order.status));
@@ -95,7 +107,7 @@ export class OrdersService {
     return order;
   }
 
-  create(input: CreateOrderInput): Order {
+  create(input: CreateOrderInput, customerId: number): Order {
     const restaurant = this.restaurantsService.findOne(input.restaurantId);
 
     if (!restaurant.isOpen) {
@@ -144,6 +156,7 @@ export class OrdersService {
     const order: Order = {
       id: nextId,
       customer: input.customer,
+      customerId,
       area: input.area,
       status: 'PENDING',
       restaurantId: restaurant.id,
@@ -160,9 +173,7 @@ export class OrdersService {
     return order;
   }
 
-  updateStatus(id: number, next: OrderStatus): Order {
-    const order = this.findOne(id);
-
+  updateStatus(order: Order, next: OrderStatus): Order {
     if (!ALLOWED_TRANSITIONS[order.status].includes(next)) {
       throw new InvalidTransitionError(order.status, next);
     }
@@ -171,6 +182,20 @@ export class OrdersService {
     this.repository.add(updatedOrder);
 
     return updatedOrder;
+  }
+
+  cancel(order: Order, user: AuthenticatedUser): void {
+    const isStaff = user.roles.includes('staff');
+
+    if (!isStaff && order.customerId !== user.id) {
+      throw new OrderNotFoundError(order.id);
+    }
+
+    if (!isStaff && order.status !== 'PENDING') {
+      throw new InvalidTransitionError(order.status, 'CANCELLED');
+    }
+
+    this.updateStatus(order, 'CANCELLED');
   }
 
   remove(id: number): void {

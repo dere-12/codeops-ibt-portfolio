@@ -1,21 +1,36 @@
-import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseIntPipe,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiUnauthorizedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Roles } from '../common/decorators/roles.decorator';
+import { RestaurantOwnershipGuard } from '../common/guards/restaurant-ownership.guard';
 import { RestaurantsService } from '../restaurants/restaurants.service';
 import { PagedOrderDto } from './dto/order-response.dto';
 import { OrdersService } from './orders.service';
 
 @ApiTags('orders')
 @ApiBearerAuth()
+@Roles('restaurant', 'staff')
+@UseGuards(RestaurantOwnershipGuard)
 @ApiUnauthorizedResponse({
   description: 'A valid Bearer access token is required',
+})
+@ApiForbiddenResponse({
+  description: 'Only restaurant users and staff may read restaurant orders',
 })
 @Controller('restaurants/:restaurantId/orders')
 export class RestaurantOrdersController {
@@ -30,7 +45,9 @@ export class RestaurantOrdersController {
   @ApiBadRequestResponse({
     description: 'The restaurant ID must be an integer',
   })
-  @ApiNotFoundResponse({ description: 'The restaurant does not exist' })
+  @ApiNotFoundResponse({
+    description: 'The restaurant does not exist or is not linked to this user',
+  })
   @Header('Cache-Control', 'no-store')
   findByRestaurant(
     @Param('restaurantId', ParseIntPipe) restaurantId: number,

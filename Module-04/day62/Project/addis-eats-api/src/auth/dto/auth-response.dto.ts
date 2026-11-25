@@ -9,11 +9,14 @@ export class UserDto {
   email!: string;
 
   @ApiProperty({
-    enum: ['customer', 'staff'],
+    enum: ['customer', 'courier', 'restaurant', 'staff'],
     isArray: true,
     example: ['customer'],
   })
   roles!: Role[];
+
+  @ApiProperty({ required: false, example: 1 })
+  restaurantId?: number;
 }
 
 export class TokenPairDto {

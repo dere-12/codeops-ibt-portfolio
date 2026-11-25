@@ -31,6 +31,8 @@ export interface CreateOrderLineInput {
 export interface Order {
   readonly id: number;
   customer: string;
+  customerId: number;
+  courierId?: number;
   area: Area;
   status: OrderStatus;
   restaurantId: number;

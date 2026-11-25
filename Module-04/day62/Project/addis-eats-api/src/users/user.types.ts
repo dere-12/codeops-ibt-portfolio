@@ -5,6 +5,7 @@ export interface User {
   email: string;
   passwordHash: string;
   roles: Role[];
+  restaurantId?: number;
   refreshHash: string | null;
 }
 
