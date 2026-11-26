@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
@@ -9,11 +10,19 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
 
   app.useLogger(app.get(Logger));
 
   app.use(helmet());
+
+  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('urlencoded', {
+    extended: true,
+    limit: '1mb',
+  });
 
   const corsOrigins = (process.env.CORS_ORIGINS ?? '')
     .split(',')
