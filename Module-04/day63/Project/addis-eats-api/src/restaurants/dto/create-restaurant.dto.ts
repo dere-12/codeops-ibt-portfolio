@@ -1,4 +1,11 @@
-import { IsBoolean, IsIn, IsOptional, IsString, Length } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+} from 'class-validator';
 import {
   AREAS,
   type Area,
@@ -12,6 +19,9 @@ export class CreateRestaurantDto implements CreateRestaurantInput {
    */
   @IsString()
   @Length(2, 80)
+  @Matches(/^[\p{L}\p{M}\p{N} &'().,-]+$/u, {
+    message: 'name contains unsupported characters',
+  })
   name!: string;
 
   /**

@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -11,6 +12,21 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
   app.useLogger(app.get(Logger));
+
+  app.use(helmet());
+
+  const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: false,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 86_400,
+  });
 
   app.setGlobalPrefix('api');
 
@@ -32,7 +48,7 @@ async function bootstrap(): Promise<void> {
     .addTag('dishes', 'Dishes available on restaurant menus')
     .addTag('orders', 'Customer orders and their status')
     .addTag('auth', 'User registration and authentication')
-    .addTag('system', 'Application and Day59 demonstration endpoints')
+    .addTag('system', 'Application status and health endpoints')
     .addBearerAuth()
     .build();
 

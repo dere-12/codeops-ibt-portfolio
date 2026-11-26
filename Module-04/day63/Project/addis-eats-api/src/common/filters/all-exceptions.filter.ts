@@ -20,6 +20,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const { status, message } = this.translate(exception);
 
+    if (status === HttpStatus.TOO_MANY_REQUESTS) {
+      const retryAfter =
+        response.getHeader('Retry-After') ??
+        response.getHeader('Retry-After-strict');
+
+      if (retryAfter !== undefined) {
+        response.setHeader('Retry-After', retryAfter);
+      }
+    }
+
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(exception);
     }
@@ -40,12 +50,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       const body = exception.getResponse();
 
+      const status = exception.getStatus();
+
       return {
-        status: exception.getStatus(),
+        status,
         message:
-          typeof body === 'object' && body !== null && 'message' in body
-            ? (body as { message: unknown }).message
-            : exception.message,
+          status === HttpStatus.TOO_MANY_REQUESTS
+            ? 'Too many requests'
+            : typeof body === 'object' && body !== null && 'message' in body
+              ? (body as { message: unknown }).message
+              : exception.message,
       };
     }
 

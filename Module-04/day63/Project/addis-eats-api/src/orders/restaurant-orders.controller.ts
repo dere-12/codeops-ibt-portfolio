@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -22,6 +23,7 @@ import { RestaurantsService } from '../restaurants/restaurants.service';
 import { PagedOrderDto } from './dto/order-response.dto';
 import { OrdersService } from './orders.service';
 
+@SkipThrottle({ strict: true })
 @ApiTags('orders')
 @ApiBearerAuth()
 @Roles('restaurant', 'staff')

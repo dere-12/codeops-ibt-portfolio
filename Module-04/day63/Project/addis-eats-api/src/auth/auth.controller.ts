@@ -16,6 +16,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '../common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import type { AuthenticatedRequest } from './auth.types';
@@ -30,6 +31,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @Throttle({ strict: { ttl: 3_600_000, limit: 3 } })
   @Post('register')
   @ApiOperation({ summary: 'Register a customer account' })
   @ApiCreatedResponse({ type: UserDto })
@@ -39,6 +41,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ strict: { ttl: 900_000, limit: 5 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -51,6 +54,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ strict: { ttl: 900_000, limit: 5 } })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Rotate the access and refresh token pair' })
@@ -60,6 +64,7 @@ export class AuthController {
     return this.authService.refresh(dto.refreshToken);
   }
 
+  @SkipThrottle({ strict: true })
   @Get('me')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Return the authenticated user' })

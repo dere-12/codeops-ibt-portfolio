@@ -16,6 +16,30 @@
         ]
       }
     },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "AppController_health_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The API is responding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "ok": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check whether the API is responding",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/v1/orders": {
       "get": {
         "operationId": "OrdersController_findAll_v1",
@@ -118,6 +142,9 @@
           },
           "401": {
             "description": "A valid Bearer access token is required"
+          },
+          "403": {
+            "description": "The current user role cannot read orders"
           }
         },
         "security": [
@@ -125,7 +152,7 @@
             "bearer": []
           }
         ],
-        "summary": "List orders, newest first, filtered by status or area",
+        "summary": "List orders visible to the current user, newest first",
         "tags": [
           "orders"
         ]
@@ -160,6 +187,9 @@
           "401": {
             "description": "A valid Bearer access token is required"
           },
+          "403": {
+            "description": "Only customers may place orders"
+          },
           "404": {
             "description": "The restaurant or a selected dish does not exist"
           },
@@ -184,16 +214,7 @@
     "/api/v1/orders/{id}": {
       "get": {
         "operationId": "OrdersController_findOne_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
@@ -211,8 +232,11 @@
           "401": {
             "description": "A valid Bearer access token is required"
           },
+          "403": {
+            "description": "The current user role cannot read orders"
+          },
           "404": {
-            "description": "The order does not exist"
+            "description": "The order does not exist or is not visible to this user"
           }
         },
         "security": [
@@ -220,32 +244,32 @@
             "bearer": []
           }
         ],
-        "summary": "Get one order by ID",
+        "summary": "Get an order visible to the current user",
         "tags": [
           "orders"
         ]
       },
       "delete": {
-        "operationId": "OrdersController_remove_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
+        "operationId": "OrdersController_cancel_v1",
+        "parameters": [],
         "responses": {
           "204": {
-            "description": "Order deleted; deleting a missing ID is also treated as no content"
+            "description": "Order cancelled"
           },
           "400": {
             "description": "The order ID must be an integer"
           },
           "401": {
             "description": "A valid Bearer access token is required"
+          },
+          "403": {
+            "description": "The current user role cannot cancel orders"
+          },
+          "404": {
+            "description": "The order does not exist or is not owned by this customer"
+          },
+          "409": {
+            "description": "The order cannot be cancelled in its current status"
           }
         },
         "security": [
@@ -253,7 +277,7 @@
             "bearer": []
           }
         ],
-        "summary": "Delete an order by ID",
+        "summary": "Cancel an order",
         "tags": [
           "orders"
         ]
@@ -262,16 +286,7 @@
     "/api/v1/orders/{id}/status": {
       "patch": {
         "operationId": "OrdersController_updateStatus_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -300,10 +315,10 @@
             "description": "A valid Bearer access token is required"
           },
           "403": {
-            "description": "The current request has no staff role"
+            "description": "Only the assigned courier or staff may update order status"
           },
           "404": {
-            "description": "The order does not exist"
+            "description": "The order does not exist or is not assigned to this courier"
           },
           "409": {
             "description": "The requested status transition is not allowed"
@@ -314,7 +329,7 @@
             "bearer": []
           }
         ],
-        "summary": "Update an order status using an allowed transition",
+        "summary": "Update an assigned order status using an allowed transition",
         "tags": [
           "orders"
         ]
@@ -350,8 +365,11 @@
           "401": {
             "description": "A valid Bearer access token is required"
           },
+          "403": {
+            "description": "Only restaurant users and staff may read restaurant orders"
+          },
           "404": {
-            "description": "The restaurant does not exist"
+            "description": "The restaurant does not exist or is not linked to this user"
           }
         },
         "security": [
@@ -605,8 +623,11 @@
           "400": {
             "description": "The dish data failed validation"
           },
+          "403": {
+            "description": "Only restaurant users may create dishes for their restaurant"
+          },
           "404": {
-            "description": "The selected restaurant does not exist"
+            "description": "The selected restaurant does not exist or is not linked to this user"
           }
         },
         "security": [
@@ -900,7 +921,7 @@
     },
     {
       "name": "system",
-      "description": "Application and Day59 demonstration endpoints"
+      "description": "Application status and health endpoints"
     }
   ],
   "servers": [],
@@ -941,8 +962,18 @@
       "OrderDto": {
         "type": "object",
         "properties": {
+          "customerId": {
+            "type": "number",
+            "description": "User ID of the customer who owns the order.",
+            "example": 1
+          },
+          "courierId": {
+            "type": "number",
+            "description": "User ID of the courier assigned to the order, when assigned.",
+            "example": 3
+          },
           "dishes": {
-            "description": "Dish names, unit prices and quantities recorded for this order.",
+            "description": "Dish names, unit prices and quantities recorded on the order.",
             "example": [
               {
                 "name": "Doro Wat",
@@ -1015,6 +1046,7 @@
           }
         },
         "required": [
+          "customerId",
           "dishes",
           "id",
           "customer",
@@ -1279,7 +1311,8 @@
             "description": "Restaurant name, between 2 and 80 characters.",
             "example": "Mesob House",
             "minLength": 2,
-            "maxLength": 80
+            "maxLength": 80,
+            "pattern": "^[\\p{L}\\p{M}\\p{N} &'().,-]+$"
           },
           "area": {
             "type": "string",
@@ -1439,12 +1472,18 @@
               "type": "string",
               "enum": [
                 "customer",
+                "courier",
+                "restaurant",
                 "staff"
               ]
             },
             "example": [
               "customer"
             ]
+          },
+          "restaurantId": {
+            "type": "number",
+            "example": 1
           }
         },
         "required": [

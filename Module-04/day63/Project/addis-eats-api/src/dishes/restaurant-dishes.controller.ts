@@ -1,4 +1,5 @@
 import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
@@ -12,6 +13,7 @@ import { RestaurantsService } from '../restaurants/restaurants.service';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
 
+@SkipThrottle({ strict: true })
 @ApiTags('dishes')
 @Controller('restaurants/:restaurantId/dishes')
 export class RestaurantDishesController {

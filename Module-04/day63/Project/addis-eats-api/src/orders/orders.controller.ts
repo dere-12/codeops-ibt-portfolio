@@ -13,6 +13,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -39,6 +40,7 @@ import { OrderDto, PagedOrderDto } from './dto/order-response.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
 import { OrdersService } from './orders.service';
 
+@SkipThrottle({ strict: true })
 @ApiTags('orders')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({

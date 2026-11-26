@@ -9,6 +9,7 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -30,6 +31,7 @@ import {
 import type { Area } from './restaurant.types';
 import { RestaurantsService } from './restaurants.service';
 
+@SkipThrottle({ strict: true })
 @ApiTags('restaurants')
 @Controller('restaurants')
 export class RestaurantsController {

@@ -10,6 +10,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -28,6 +29,7 @@ import { CreateDishDto } from './dto/create-dish.dto';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
 
+@SkipThrottle({ strict: true })
 @ApiTags('dishes')
 @Controller('dishes')
 export class DishesController {
