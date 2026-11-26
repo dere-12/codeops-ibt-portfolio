@@ -1,0 +1,1505 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1": {
+      "get": {
+        "operationId": "AppController_getHello_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Welcome message returned"
+          }
+        },
+        "summary": "Get the API welcome message",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "OrdersController_findAll_v1",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated order statuses to include.",
+            "schema": {
+              "example": "PENDING,PREPARING",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "PREPARING",
+                  "ON_THE_WAY",
+                  "DELIVERED",
+                  "CANCELLED",
+                  "REFUNDED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "description": "Filter orders by delivery area.",
+            "schema": {
+              "example": "Bole",
+              "type": "string",
+              "enum": [
+                "Bole",
+                "Kazanchis",
+                "Piassa",
+                "Megenagna"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "Maximum number of orders to return (1–50).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "example": 20,
+              "type": "object"
+            }
+          },
+          {
+            "name": "offset",
+            "required": true,
+            "in": "query",
+            "description": "Number of matching orders to skip.",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "example": 0,
+              "type": "object"
+            }
+          },
+          {
+            "name": "sort",
+            "required": true,
+            "in": "query",
+            "description": "Sort field; prefix with '-' for descending order.",
+            "schema": {
+              "default": "customer",
+              "example": "-totalSantim",
+              "type": "string",
+              "enum": [
+                "customer",
+                "area",
+                "totalSantim",
+                "-customer",
+                "-area",
+                "-totalSantim"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An order filter, sort or paging parameter is invalid"
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List orders, newest first, filtered by status or area",
+        "tags": [
+          "orders"
+        ]
+      },
+      "post": {
+        "operationId": "OrdersController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Order created; totalSantim is calculated by the server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The order data failed validation"
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
+          "404": {
+            "description": "The restaurant or a selected dish does not exist"
+          },
+          "409": {
+            "description": "The restaurant is closed"
+          },
+          "422": {
+            "description": "One or more selected dishes do not belong to this restaurant"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Place an order using dish IDs and quantities",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The order ID must be an integer"
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
+          "404": {
+            "description": "The order does not exist"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get one order by ID",
+        "tags": [
+          "orders"
+        ]
+      },
+      "delete": {
+        "operationId": "OrdersController_remove_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Order deleted; deleting a missing ID is also treated as no content"
+          },
+          "400": {
+            "description": "The order ID must be an integer"
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an order by ID",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/status": {
+      "patch": {
+        "operationId": "OrdersController_updateStatus_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The order ID or status is invalid"
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
+          "403": {
+            "description": "The current request has no staff role"
+          },
+          "404": {
+            "description": "The order does not exist"
+          },
+          "409": {
+            "description": "The requested status transition is not allowed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update an order status using an allowed transition",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurantId}/orders": {
+      "get": {
+        "operationId": "RestaurantOrdersController_findByRestaurant_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurant ID must be an integer"
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          },
+          "404": {
+            "description": "The restaurant does not exist"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List orders placed with a restaurant",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/restaurants": {
+      "get": {
+        "operationId": "RestaurantsController_findAll_v1",
+        "parameters": [
+          {
+            "name": "isOpen",
+            "required": false,
+            "in": "query",
+            "description": "Filter restaurants by whether they are accepting orders.",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "Maximum number of restaurants to return (1–50).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "example": 20,
+              "type": "object"
+            }
+          },
+          {
+            "name": "offset",
+            "required": true,
+            "in": "query",
+            "description": "Number of matching restaurants to skip.",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "example": 0,
+              "type": "object"
+            }
+          },
+          {
+            "name": "sort",
+            "required": true,
+            "in": "query",
+            "description": "Sort by name or area; prefix with '-' for descending order.",
+            "schema": {
+              "default": "name",
+              "example": "-name",
+              "type": "string",
+              "enum": [
+                "name",
+                "area",
+                "-name",
+                "-area"
+              ]
+            }
+          },
+          {
+            "name": "fields",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated fields to include in each result.",
+            "schema": {
+              "example": "id,name,area",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "area",
+                  "isOpen"
+                ]
+              }
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedRestaurantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An area or query parameter is invalid"
+          }
+        },
+        "summary": "List restaurants, optionally filtered by area or availability",
+        "tags": [
+          "restaurants"
+        ]
+      },
+      "post": {
+        "operationId": "RestaurantsController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRestaurantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restaurant created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurant data failed validation"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a restaurant",
+        "tags": [
+          "restaurants"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{id}": {
+      "get": {
+        "operationId": "RestaurantsController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurant ID must be an integer"
+          },
+          "404": {
+            "description": "The restaurant does not exist"
+          }
+        },
+        "summary": "Get one restaurant by ID",
+        "tags": [
+          "restaurants"
+        ]
+      }
+    },
+    "/api/v1/dishes": {
+      "get": {
+        "operationId": "DishesController_findAll_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedDishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurantId query parameter must be an integer"
+          }
+        },
+        "summary": "List dishes, optionally filtered by restaurant ID",
+        "tags": [
+          "dishes"
+        ]
+      },
+      "post": {
+        "operationId": "DishesController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dish created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The dish data failed validation"
+          },
+          "404": {
+            "description": "The selected restaurant does not exist"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a dish for a restaurant",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/dishes/{id}": {
+      "get": {
+        "operationId": "DishesController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The dish ID must be an integer"
+          },
+          "404": {
+            "description": "The dish does not exist"
+          }
+        },
+        "summary": "Get one dish by ID",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurantId}/dishes": {
+      "get": {
+        "operationId": "RestaurantDishesController_findByRestaurant_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedDishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurant ID must be an integer"
+          },
+          "404": {
+            "description": "The restaurant does not exist"
+          }
+        },
+        "summary": "List dishes belonging to a restaurant",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurantId}/dishes/{dishId}": {
+      "get": {
+        "operationId": "RestaurantDishesController_findOneForRestaurant_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "dishId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A restaurant or dish ID must be an integer"
+          },
+          "404": {
+            "description": "The restaurant or its requested dish does not exist"
+          }
+        },
+        "summary": "Get one dish belonging to a restaurant",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The email is already registered"
+          }
+        },
+        "summary": "Register a customer account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          }
+        },
+        "summary": "Authenticate and receive an access/refresh token pair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid refresh token"
+          }
+        },
+        "summary": "Rotate the access and refresh token pair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Authenticated user information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer access token is required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return the authenticated user",
+        "tags": [
+          "auth"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Addis Eats API",
+    "description": "Food delivery for Addis Ababa. Money is in santim; phone numbers use the TeleBirr format.",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "restaurants",
+      "description": "Restaurants that accept food orders"
+    },
+    {
+      "name": "dishes",
+      "description": "Dishes available on restaurant menus"
+    },
+    {
+      "name": "orders",
+      "description": "Customer orders and their status"
+    },
+    {
+      "name": "auth",
+      "description": "User registration and authentication"
+    },
+    {
+      "name": "system",
+      "description": "Application and Day59 demonstration endpoints"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "OrderDishDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Dish name recorded on the order.",
+            "example": "Doro Wat"
+          },
+          "priceSantim": {
+            "type": "number",
+            "description": "Unit price in whole santim.",
+            "example": 24000
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Number of units ordered.",
+            "example": 2
+          }
+        },
+        "required": [
+          "name",
+          "priceSantim",
+          "quantity"
+        ]
+      },
+      "OrderDto": {
+        "type": "object",
+        "properties": {
+          "dishes": {
+            "description": "Dish names, unit prices and quantities recorded for this order.",
+            "example": [
+              {
+                "name": "Doro Wat",
+                "priceSantim": 32000,
+                "quantity": 2
+              }
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderDishDto"
+            }
+          },
+          "id": {
+            "type": "number",
+            "description": "Unique order identifier.",
+            "example": 1
+          },
+          "customer": {
+            "type": "string",
+            "description": "Customer's name.",
+            "example": "Abebe Kebede"
+          },
+          "area": {
+            "description": "Delivery area.",
+            "example": "Bole",
+            "enum": [
+              "Bole",
+              "Kazanchis",
+              "Piassa",
+              "Megenagna"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "Current order status.",
+            "example": "PENDING",
+            "enum": [
+              "PENDING",
+              "PREPARING",
+              "ON_THE_WAY",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "restaurantId": {
+            "type": "number",
+            "description": "Restaurant receiving the order.",
+            "example": 1
+          },
+          "paymentMethod": {
+            "description": "Selected payment method.",
+            "example": "CASH",
+            "enum": [
+              "CASH",
+              "TELEBIRR"
+            ],
+            "type": "string"
+          },
+          "telebirrPhone": {
+            "type": "string",
+            "description": "TeleBirr number supplied for a TELEBIRR payment.",
+            "example": "0912345678"
+          },
+          "totalSantim": {
+            "type": "number",
+            "description": "Total price in whole santim. The server calculates this from the order lines;\nclients must not submit this value when creating an order.",
+            "example": 48000
+          }
+        },
+        "required": [
+          "dishes",
+          "id",
+          "customer",
+          "area",
+          "status",
+          "restaurantId",
+          "paymentMethod",
+          "totalSantim"
+        ]
+      },
+      "PagedOrderDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Orders included in this page.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Number of matching orders before pagination.",
+            "example": 24
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of records returned.",
+            "example": 20
+          },
+          "offset": {
+            "type": "number",
+            "description": "Number of matching records skipped.",
+            "example": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "OrderLineDto": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "number",
+            "description": "Identifier of a dish selected from the restaurant's menu.",
+            "example": 1,
+            "minimum": 1
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Number of units requested.",
+            "example": 2,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "dishId",
+          "quantity"
+        ]
+      },
+      "CreateOrderDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "At least one dish ID and quantity from the selected restaurant menu.",
+            "example": [
+              {
+                "dishId": 1,
+                "quantity": 2
+              }
+            ],
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineDto"
+            }
+          },
+          "customer": {
+            "type": "string",
+            "description": "Customer's full name.",
+            "example": "Abebe Kebede",
+            "minLength": 2
+          },
+          "area": {
+            "type": "string",
+            "description": "Addis Ababa delivery area.",
+            "example": "Bole",
+            "enum": [
+              "Bole",
+              "Kazanchis",
+              "Piassa",
+              "Megenagna"
+            ]
+          },
+          "restaurantId": {
+            "type": "number",
+            "description": "Identifier of the restaurant receiving the order.",
+            "example": 1,
+            "minimum": 1
+          },
+          "paymentMethod": {
+            "type": "string",
+            "description": "Payment method; defaults to CASH when omitted.",
+            "example": "CASH",
+            "enum": [
+              "CASH",
+              "TELEBIRR"
+            ]
+          },
+          "telebirrPhone": {
+            "type": "string",
+            "description": "Required for TELEBIRR payment; use 09xxxxxxxx or +2519xxxxxxxx format.",
+            "example": "0912345678"
+          }
+        },
+        "required": [
+          "lines",
+          "customer",
+          "area",
+          "restaurantId"
+        ]
+      },
+      "UpdateStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "New status for the order.",
+            "example": "PREPARING",
+            "enum": [
+              "PENDING",
+              "PREPARING",
+              "ON_THE_WAY",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "RestaurantListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Present when `id` is included in the requested fields.",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Present when `name` is included in the requested fields.",
+            "example": "Mesob House"
+          },
+          "area": {
+            "type": "string",
+            "description": "Present when `area` is included in the requested fields.",
+            "example": "Bole",
+            "enum": [
+              "Bole",
+              "Kazanchis",
+              "Piassa",
+              "Megenagna"
+            ]
+          },
+          "isOpen": {
+            "type": "boolean",
+            "description": "Present when `isOpen` is included in the requested fields.",
+            "example": true
+          }
+        }
+      },
+      "PagedRestaurantDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Restaurant records; each record contains the requested fields.",
+            "example": [
+              {
+                "id": 1,
+                "name": "Yod Abyssinia",
+                "area": "Bole",
+                "isOpen": true
+              }
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestaurantListItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Number of matching restaurants before pagination.",
+            "example": 12
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of records returned.",
+            "example": 20
+          },
+          "offset": {
+            "type": "number",
+            "description": "Number of matching records skipped.",
+            "example": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "RestaurantDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Unique restaurant identifier.",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Restaurant name.",
+            "example": "Mesob House"
+          },
+          "area": {
+            "description": "Addis Ababa delivery area.",
+            "example": "Bole",
+            "enum": [
+              "Bole",
+              "Kazanchis",
+              "Piassa",
+              "Megenagna"
+            ],
+            "type": "string"
+          },
+          "isOpen": {
+            "type": "boolean",
+            "description": "Whether the restaurant is currently accepting orders.",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "area",
+          "isOpen"
+        ]
+      },
+      "CreateRestaurantDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Restaurant name, between 2 and 80 characters.",
+            "example": "Mesob House",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "area": {
+            "type": "string",
+            "description": "One of the supported Addis Ababa delivery areas.",
+            "example": "Bole",
+            "enum": [
+              "Bole",
+              "Kazanchis",
+              "Piassa",
+              "Megenagna"
+            ]
+          },
+          "isOpen": {
+            "type": "boolean",
+            "description": "Whether the restaurant is accepting orders; defaults to true.",
+            "example": true
+          }
+        },
+        "required": [
+          "name",
+          "area"
+        ]
+      },
+      "DishDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Unique dish identifier.",
+            "example": 1
+          },
+          "restaurantId": {
+            "type": "number",
+            "description": "Restaurant that offers this dish.",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Dish name.",
+            "example": "Doro Wat"
+          },
+          "priceSantim": {
+            "type": "number",
+            "description": "Price in whole santim; 24000 santim equals 240.00 ETB.",
+            "example": 24000
+          }
+        },
+        "required": [
+          "id",
+          "restaurantId",
+          "name",
+          "priceSantim"
+        ]
+      },
+      "PagedDishDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Dish records included in this page.",
+            "example": [
+              {
+                "id": 1,
+                "restaurantId": 1,
+                "name": "Doro Wat",
+                "priceSantim": 32000
+              }
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DishDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Number of matching dishes before pagination.",
+            "example": 8
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of records returned.",
+            "example": 20
+          },
+          "offset": {
+            "type": "number",
+            "description": "Number of matching records skipped.",
+            "example": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "CreateDishDto": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "number",
+            "description": "Identifier of the restaurant offering this dish.",
+            "example": 1,
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Dish name, at least two characters.",
+            "example": "Doro Wat",
+            "minLength": 2
+          },
+          "priceSantim": {
+            "type": "number",
+            "description": "Price in whole santim; 24000 santim equals 240.00 ETB.",
+            "example": 24000,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "restaurantId",
+          "name",
+          "priceSantim"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@mesob.test"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "MesobCustomer123!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 7
+          },
+          "email": {
+            "type": "string",
+            "example": "customer@mesob.test"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "staff"
+              ]
+            },
+            "example": [
+              "customer"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "roles"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@mesob.test"
+          },
+          "password": {
+            "type": "string",
+            "example": "MesobCustomer123!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "TokenPairDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Short-lived access token."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Longer-lived refresh token."
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token returned by login or refresh."
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      }
+    }
+  }
+}
