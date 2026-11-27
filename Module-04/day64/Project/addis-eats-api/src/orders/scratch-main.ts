@@ -1,4 +1,6 @@
+import { ConfigService } from '@nestjs/config';
 import type { PinoLogger } from 'nestjs-pino';
+import { LocalStorageService } from '../common/storage/local-storage.service';
 import {
   InMemoryOrderRepository,
   OrderNotFoundError,
@@ -30,7 +32,18 @@ const scratchLogger = {
 
 const orderRepository = new InMemoryOrderRepository();
 const restaurantRepository = new InMemoryRestaurantRepository();
-const restaurantsService = new RestaurantsService(restaurantRepository);
+
+const configService = new ConfigService({
+  UPLOAD_DIR: process.env.UPLOAD_DIR ?? './uploads',
+});
+
+const storageService = new LocalStorageService(configService);
+
+const restaurantsService = new RestaurantsService(
+  restaurantRepository,
+  storageService,
+);
+
 const dishesService = new DishesService(
   new InMemoryDishRepository(),
   restaurantRepository,

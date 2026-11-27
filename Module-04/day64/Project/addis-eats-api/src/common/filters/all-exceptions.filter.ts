@@ -63,6 +63,25 @@ export class AllExceptionsFilter implements ExceptionFilter {
       };
     }
 
+    if (exception instanceof Error && exception.name === 'MulterError') {
+      const code = (exception as Error & { code?: string }).code;
+
+      if (code === 'LIMIT_FILE_SIZE') {
+        return {
+          status: HttpStatus.PAYLOAD_TOO_LARGE,
+          message: 'The uploaded file exceeds the 2 MB limit',
+        };
+      }
+
+      return {
+        status: HttpStatus.BAD_REQUEST,
+        message:
+          code === 'LIMIT_UNEXPECTED_FILE'
+            ? "Unexpected file field. Use the 'file' field."
+            : 'Invalid file upload',
+      };
+    }
+
     if (exception instanceof ResourceNotFoundError) {
       return {
         status: HttpStatus.NOT_FOUND,

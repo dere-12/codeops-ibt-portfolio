@@ -7,7 +7,24 @@ export interface Restaurant {
   name: string;
   area: Area;
   isOpen: boolean;
+  imageKey?: string;
+  imageThumbKey?: string;
+  imageOriginalName?: string;
+  imageMimeType?: string;
+  imageSize?: number;
 }
+
+export type RestaurantResponse = Omit<
+  Restaurant,
+  | 'imageKey'
+  | 'imageThumbKey'
+  | 'imageOriginalName'
+  | 'imageMimeType'
+  | 'imageSize'
+> & {
+  imageUrl: string | null;
+  imageThumbUrl: string | null;
+};
 
 export interface CreateRestaurantInput {
   name: string;

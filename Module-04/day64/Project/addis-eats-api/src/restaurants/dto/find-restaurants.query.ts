@@ -9,7 +9,14 @@ import {
   Min,
 } from 'class-validator';
 
-const RESTAURANT_FIELDS = ['id', 'name', 'area', 'isOpen'] as const;
+const RESTAURANT_FIELDS = [
+  'id',
+  'name',
+  'area',
+  'isOpen',
+  'imageUrl',
+  'imageThumbUrl',
+] as const;
 
 type RestaurantField = (typeof RESTAURANT_FIELDS)[number];
 
@@ -39,7 +46,7 @@ export class FindRestaurantsQuery {
   limit = 20;
 
   /**
-   * Number of matching restaurants to skip.
+   * Number of matching records to skip.
    * @example 0
    */
   @IsOptional()
@@ -58,7 +65,7 @@ export class FindRestaurantsQuery {
 
   /**
    * Comma-separated fields to include in each result.
-   * @example "id,name,area"
+   * @example "id,name,area,imageThumbUrl"
    */
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>

@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { Page } from '../../common/page';
-import type { Area, Restaurant } from '../restaurant.types';
+import type { Area, RestaurantResponse } from '../restaurant.types';
 
-export class RestaurantDto implements Restaurant {
+export class RestaurantDto implements RestaurantResponse {
   /**
    * Unique restaurant identifier.
    * @example 1
@@ -26,10 +26,16 @@ export class RestaurantDto implements Restaurant {
    * @example true
    */
   isOpen!: boolean;
+
+  /** Public URL for the full-size image, or null before an image is uploaded. */
+  imageUrl!: string | null;
+
+  /** Public URL for the thumbnail, or null before an image is uploaded. */
+  imageThumbUrl!: string | null;
 }
 
 /** A restaurant item may contain only the fields requested through `fields`. */
-export class RestaurantListItemDto implements Partial<Restaurant> {
+export class RestaurantListItemDto implements Partial<RestaurantResponse> {
   /**
    * Present when `id` is included in the requested fields.
    * @example 1
@@ -53,6 +59,12 @@ export class RestaurantListItemDto implements Partial<Restaurant> {
    * @example true
    */
   isOpen?: boolean;
+
+  /** Public URL for the full-size image, when requested. */
+  imageUrl?: string | null;
+
+  /** Public URL for the thumbnail, when requested. */
+  imageThumbUrl?: string | null;
 }
 
 export class PagedRestaurantDto implements Page<RestaurantListItemDto> {

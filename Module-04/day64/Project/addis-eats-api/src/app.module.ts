@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
 import { Module, MiddlewareConsumer } from '@nestjs/common';
 import type { NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
@@ -20,6 +22,10 @@ import { DishesModule } from './dishes/dishes.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ServeStaticModule.forRoot({
+      rootPath: resolve(process.cwd(), process.env.UPLOAD_DIR ?? 'uploads'),
+      serveRoot: '/static',
+    }),
     ThrottlerModule.forRoot([
       { name: 'default', ttl: 60_000, limit: 300 },
       { name: 'strict', ttl: 900_000, limit: 5 },
