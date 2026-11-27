@@ -47,6 +47,7 @@ const restaurantsService = new RestaurantsService(
 const dishesService = new DishesService(
   new InMemoryDishRepository(),
   restaurantRepository,
+  storageService,
 );
 
 const ordersService = new OrdersService(

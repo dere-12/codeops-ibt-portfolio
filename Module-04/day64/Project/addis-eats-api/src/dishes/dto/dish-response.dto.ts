@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { Page } from '../../common/page';
-import type { Dish } from '../dish.types';
+import type { DishResponse } from '../dish.types';
 
-export class DishDto implements Dish {
+export class DishDto implements DishResponse {
   /**
    * Unique dish identifier.
    * @example 1
@@ -26,6 +26,12 @@ export class DishDto implements Dish {
    * @example 24000
    */
   priceSantim!: number;
+
+  /** Public URL for the full-size image, or null before an image is uploaded. */
+  imageUrl!: string | null;
+
+  /** Public URL for the thumbnail, or null before an image is uploaded. */
+  imageThumbUrl!: string | null;
 }
 
 export class PagedDishDto implements Page<DishDto> {
@@ -33,7 +39,16 @@ export class PagedDishDto implements Page<DishDto> {
   @ApiProperty({
     type: [DishDto],
     description: 'Dish records included in this page.',
-    example: [{ id: 1, restaurantId: 1, name: 'Doro Wat', priceSantim: 32000 }],
+    example: [
+      {
+        id: 1,
+        restaurantId: 1,
+        name: 'Doro Wat',
+        priceSantim: 32000,
+        imageUrl: null,
+        imageThumbUrl: null,
+      },
+    ],
   })
   items!: DishDto[];
 

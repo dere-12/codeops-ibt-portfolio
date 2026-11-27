@@ -1,30 +1,43 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  FileTypeValidator,
   Get,
   Header,
+  HttpStatus,
+  MaxFileSizeValidator,
   Param,
+  ParseFilePipe,
   ParseIntPipe,
   Post,
   Query,
   Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RestaurantOwnershipGuard } from '../common/guards/restaurant-ownership.guard';
+import { MAX_IMAGE_FILE_SIZE } from '../common/storage/upload.constants';
+import { DishOwnershipGuard } from './guards/dish-ownership.guard';
 import { CreateDishDto } from './dto/create-dish.dto';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
@@ -61,6 +74,71 @@ export class DishesController {
   @Header('Cache-Control', 'public, max-age=60')
   findOne(@Param('id', ParseIntPipe) id: number): DishDto {
     return this.dishesService.findOne(id);
+  }
+
+  @Post(':id/image')
+  @Roles('restaurant', 'staff')
+  @UseGuards(DishOwnershipGuard)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_IMAGE_FILE_SIZE },
+    }),
+  )
+  @ApiBearerAuth()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: { type: 'string', format: 'binary' },
+      },
+      required: ['file'],
+    },
+  })
+  @ApiOperation({ summary: 'Upload or replace a dish image' })
+  @ApiCreatedResponse({
+    type: DishDto,
+    description: 'Dish image uploaded and processed',
+  })
+  @ApiBadRequestResponse({
+    description: 'The file field is missing or invalid',
+  })
+  @ApiForbiddenResponse({
+    description: 'Only restaurant users and staff may upload dish images',
+  })
+  @ApiNotFoundResponse({
+    description: 'The dish does not exist or belongs to another restaurant',
+  })
+  @ApiResponse({ status: 413, description: 'The uploaded file exceeds 2 MB' })
+  @ApiResponse({
+    status: 422,
+    description: 'The file is not an accepted image',
+  })
+  @Header('Cache-Control', 'no-store')
+  uploadImage(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: false,
+        validators: [
+          new MaxFileSizeValidator({
+            maxSize: MAX_IMAGE_FILE_SIZE,
+          }),
+          new FileTypeValidator({
+            fileType: /^image\/(jpeg|png|webp)$/,
+            skipMagicNumbersValidation: true,
+          }),
+        ],
+        errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+      }),
+    )
+    file: Express.Multer.File | undefined,
+  ): Promise<DishDto> {
+    if (!file) {
+      throw new BadRequestException('The file field is required');
+    }
+
+    return this.dishesService.setImage(id, file);
   }
 
   @Post()
