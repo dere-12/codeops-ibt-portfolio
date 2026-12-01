@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import type { PinoLogger } from 'nestjs-pino';
+import type { NotificationsService } from '../notifications/notifications.service';
 import { LocalStorageService } from '../common/storage/local-storage.service';
 import {
   InMemoryOrderRepository,
@@ -50,11 +51,18 @@ const dishesService = new DishesService(
   storageService,
 );
 
+const scratchNotifications = {
+  orderPlaced: async (): Promise<void> => {
+    console.log('[MAIL] skipped in scratch-main');
+  },
+} as unknown as NotificationsService;
+
 const ordersService = new OrdersService(
   orderRepository,
   restaurantsService,
   dishesService,
   scratchLogger,
+  scratchNotifications,
 );
 
 const order = ordersService.findOne(1);

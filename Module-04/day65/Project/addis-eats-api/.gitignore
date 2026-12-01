@@ -46,8 +46,9 @@ lerna-debug.log*
 .env.local
 
 # temp directory
-.temp
+/tmp/
 .tmp
+.temp
 
 # Runtime data
 /uploads/

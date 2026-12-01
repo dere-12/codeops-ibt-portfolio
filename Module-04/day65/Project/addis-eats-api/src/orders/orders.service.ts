@@ -7,6 +7,7 @@ import { DishNotOnMenuError } from '../dishes/dish.errors';
 import { DishesService } from '../dishes/dishes.service';
 import { RestaurantClosedError } from '../restaurants/restaurant.errors';
 import { RestaurantsService } from '../restaurants/restaurants.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { InvalidTransitionError, OrderNotFoundError } from './order.errors';
 import { ORDER_REPOSITORY } from './order.tokens';
 import type { OrderRepository } from './order.repository';
@@ -36,6 +37,7 @@ export class OrdersService {
     private readonly restaurantsService: RestaurantsService,
     private readonly dishesService: DishesService,
     private readonly logger: PinoLogger,
+    private readonly notificationsService: NotificationsService,
   ) {
     this.logger.setContext(OrdersService.name);
   }
@@ -169,6 +171,8 @@ export class OrdersService {
     this.repository.add(order);
 
     this.logger.info({ orderId: order.id, area: order.area }, 'order created');
+
+    void this.notificationsService.orderPlaced(order);
 
     return order;
   }
