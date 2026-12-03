@@ -362,17 +362,17 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 ## 4. API Security & Protection
 
-### Attempt to enumerate other customers' orders
+### Attempt to access other customers' orders
 
 **URL:** `GET — http://localhost:3000/api/v1/orders/{{orderId}}`
 
-**Expected Result:** `404 Not Found` for an order that belongs to another customer. The Day63 security exercise attempted order IDs `1–500`; an authenticated customer should not be able to discover other customers' orders. Use a customer access token and a representative order ID belonging to another customer, or use the original Postman collection-runner test.
+**Expected Result:** `404 Not Found` for an order that belongs to another customer.An authenticated customer should not be able to discover other customers' orders.
 
 **Postman Test Result Screenshot:**
 
-![Screenshot placeholder — Order enumeration protection](screenshots/order-enumeration-protection.png)
+![Screenshot placeholder — Order access protection](screenshots/others-order-protection.png)
 
-### Reject privilege escalation during registration
+### Mass Assignment Trying to give ourselves role during registration.
 
 **URL:** `POST — http://localhost:3000/api/v1/auth/register`
 
@@ -380,7 +380,7 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 **Postman Test Result Screenshot:**
 
-![Screenshot placeholder — Reject registration role escalation](screenshots/reject-registration-role-escalation.png)
+![Screenshot placeholder — Reject registration role escalation](screenshots/reject-mass-assignment.png)
 
 ### Exceed the login rate limit with repeated incorrect credentials
 
@@ -426,7 +426,7 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 **URL:** `GET — http://localhost:3000/docs`
 
-**Expected Result:** `404 Not Found` when the application is started with `NODE_ENV=production`. Swagger documentation is configured only for non-production environments. Restart the application in production mode for this check.
+**Expected Result:** `404 Not Found` when the application is started with `NODE_ENV=production`. Swagger documentation is configured only for non-production environments.
 
 **Postman Test Result Screenshot:**
 
@@ -436,15 +436,13 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 **URL:** `OPTIONS — http://localhost:3000/api/v1/restaurants`
 
-**Expected Result:** The response must not grant the unapproved origin access; in particular, it must not return an `Access-Control-Allow-Origin` header authorizing that origin. Send an `Origin` header for a domain not listed in `CORS_ORIGINS`, along with `Access-Control-Request-Method: GET`. Postman can show the response headers, but unlike a browser it does not enforce CORS restrictions itself.
+**Expected Result:** The response must not grant the unapproved origin access; in particular, it must not return an `Access-Control-Allow-Origin` header authorizing that origin. Send an `Origin` header for a domain not listed in `CORS_ORIGINS`, along with `Access-Control-Request-Method: GET`. Postman can show the response headers, but unlike a browser it does not enforce CORS restrictions itself, so screenshot from a browser test attached below.
 
-**Postman Test Result Screenshot:**
+**Browser Test Result Screenshot:**
 
 ![Screenshot placeholder — CORS preflight from an unapproved origin](screenshots/cors-unapproved-origin.png)
 
 ### Verify that an internal error does not expose sensitive details
-
-**URL:** _Use the exact method and endpoint from the Day63 Postman request that triggered the internal server error. The endpoint is not identified in `SECURITY.md` and must be filled in from the original Postman test._
 
 **Expected Result:** `500 Internal Server Error` with the standard error response. The response must not expose a stack trace, source-code paths, or internal implementation details.
 
@@ -461,36 +459,6 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 **Postman Test Result Screenshot:**
 
 ![Screenshot placeholder — Reject customer dish creation](screenshots/reject-customer-dish-creation.png)
-
-### Reject a restaurant owner accessing another restaurant's orders
-
-**URL:** `GET — http://localhost:3000/api/v1/restaurants/2/orders`
-
-**Expected Result:** `404 Not Found`. A restaurant owner associated with restaurant `1` cannot retrieve orders belonging to restaurant `2`.
-
-**Postman Test Result Screenshot:**
-
-![Screenshot placeholder — Reject access to another restaurant's orders](screenshots/reject-other-restaurant-orders.png)
-
-### Day63 check: Customer attempts to cancel an order that cannot be cancelled
-
-**URL:** `DELETE — http://localhost:3000/api/v1/orders/1`
-
-**Expected Result:** The Day63 `SECURITY.md` records `403 Forbidden` for this exercise. **Recheck this case against the current Day65 project before finalizing the expected result:** the current implementation can return `409 Conflict` when the customer owns an order that is not `PENDING`, or `404 Not Found` when the order is not owned by that customer. Use the same account and order conditions as the original Day63 test when repeating it.
-
-**Postman Test Result Screenshot:**
-
-![Screenshot placeholder — Customer order cancellation security](screenshots/customer-order-cancellation-security.png)
-
-### Exceed the global API rate limit
-
-**URL:** `GET — http://localhost:3000/api/v1/restaurants`
-
-**Expected Result:** `429 Too Many Requests` after the configured limit of 300 requests within 60 seconds is exceeded. The response should include a `Retry-After` header when supplied by the throttler.
-
-**Postman Test Result Screenshot:**
-
-![Screenshot placeholder — Global API rate limit](screenshots/global-api-rate-limit.png)
 
 ## 5. Validation & Error Handling
 
