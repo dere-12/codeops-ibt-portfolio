@@ -506,7 +506,7 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 **URL:** `PATCH — http://localhost:3000/api/v1/orders/1/status`
 
-**Expected Result:** `409 Conflict`. A valid status value is still rejected when the transition is not allowed. For example, order `1` is seeded as `PREPARING`; attempting to move it directly to `DELIVERED` is not an allowed transition. Use a staff access token for this test.
+**Expected Result:** `409 Conflict`. A valid status value is still rejected when the transition is not allowed. For example, order `1` is seeded as `PREPARING`; attempting to move it directly to `DELIVERED` is not an allowed transition.
 
 **Postman Test Result Screenshot:**
 
@@ -528,9 +528,9 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 **URL:** `POST — http://localhost:3000/api/v1/orders`
 
-**Expected Result:** `201 Created`. Order creation succeeds. In development, `ConsoleMailerService` logs a masked recipient and the email subject, then saves the rendered HTML email under `tmp/mail/`. The subject includes the restaurant name and order total. Open the generated HTML file in a browser to inspect its content. No real email is sent in development.
+**Expected Result:** `201 Created and Generated HTML file`. Order creation succeeds. In development, `ConsoleMailerService` logs a masked recipient and the email subject, then saves the rendered HTML email under `tmp/mail/`. The subject includes the restaurant name and order total. Open the generated HTML file in a browser to inspect its content. No real email is sent in development.
 
-**Postman Test Result Screenshot:**
+**Browser Test Result Screenshot:**
 
 ![Screenshot placeholder — Order confirmation generated](screenshots/order-confirmation-generated.png)
 
@@ -538,9 +538,9 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 **URL:** `POST — http://localhost:3000/api/v1/orders`
 
-**Expected Result:** `201 Created` even when the deliberately broken mailer throws an error. The email failure is logged, but it does not change the successful order response. This test temporarily selects `BrokenMailerService`; restore the normal `MailModule` provider after the exercise check.
+**Expected Result:** `201 Created and failed email log message in terminal` even when the deliberately broken mailer throws an error. The email failure is logged, but it does not change the successful order response. This test temporarily selects `BrokenMailerService`; the normal `MailModule` restored after testing.
 
-**Postman Test Result Screenshot:**
+**Terminal log Test Result Screenshot:**
 
 ![Screenshot placeholder — Order created during email failure](screenshots/order-created-during-email-failure.png)
 
@@ -580,7 +580,7 @@ This report documents selected HTTP endpoint tests performed through Postman. Ch
 
 **URL:** `GET — http://localhost:3000/api/v1/health`
 
-**Expected Result:** `200 OK`. Send a custom `X-Request-ID` request header, for example `postman-day65-001`. The response includes the same value in its `X-Request-ID` header.
+**Expected Result:** `200 OK`. Send a custom `X-Request-ID` request header, for example `test-001`. The response includes the same value in its `X-Request-ID` header.
 
 **Postman Test Result Screenshot:**
 
