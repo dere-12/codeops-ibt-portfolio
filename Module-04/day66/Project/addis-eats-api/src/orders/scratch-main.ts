@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { PinoLogger } from 'nestjs-pino';
 import type { NotificationsService } from '../notifications/notifications.service';
 import { LocalStorageService } from '../common/storage/local-storage.service';
@@ -57,12 +58,15 @@ const scratchNotifications = {
   },
 } as unknown as NotificationsService;
 
+const scratchEvents = new EventEmitter2();
+
 const ordersService = new OrdersService(
   orderRepository,
   restaurantsService,
   dishesService,
   scratchLogger,
   scratchNotifications,
+  scratchEvents,
 );
 
 const order = ordersService.findOne(1);

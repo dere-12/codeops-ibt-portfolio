@@ -1,13 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PinoLogger } from 'nestjs-pino';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
 import type { Page } from '../common/page';
-import type { AuthenticatedUser } from '../auth/auth.types';
 import { DishNotOnMenuError } from '../dishes/dish.errors';
 import { DishesService } from '../dishes/dishes.service';
 import { RestaurantClosedError } from '../restaurants/restaurant.errors';
 import { RestaurantsService } from '../restaurants/restaurants.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { ORDER_STATUS_CHANGED_EVENT } from '../shared/events';
+import type { OrderStatusEvent } from '../shared/events';
 import { InvalidTransitionError, OrderNotFoundError } from './order.errors';
 import { ORDER_REPOSITORY } from './order.tokens';
 import type { OrderRepository } from './order.repository';
@@ -38,6 +41,7 @@ export class OrdersService {
     private readonly dishesService: DishesService,
     private readonly logger: PinoLogger,
     private readonly notificationsService: NotificationsService,
+    private readonly events: EventEmitter2,
   ) {
     this.logger.setContext(OrdersService.name);
   }
@@ -184,6 +188,14 @@ export class OrdersService {
 
     const updatedOrder: Order = { ...order, status: next };
     this.repository.add(updatedOrder);
+
+    const event: OrderStatusEvent = {
+      orderId: updatedOrder.id,
+      status: updatedOrder.status,
+      at: new Date().toISOString(),
+    };
+
+    this.events.emit(ORDER_STATUS_CHANGED_EVENT, event);
 
     return updatedOrder;
   }
