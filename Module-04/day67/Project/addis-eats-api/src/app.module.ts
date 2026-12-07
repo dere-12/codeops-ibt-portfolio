@@ -19,6 +19,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { OrdersModule } from './orders/orders.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { DishesModule } from './dishes/dishes.module';
+import { SupportModule } from './support/support.module';
 
 @Module({
   imports: [
@@ -84,6 +85,7 @@ import { DishesModule } from './dishes/dishes.module';
     RestaurantsModule,
     DishesModule,
     AuthModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [
