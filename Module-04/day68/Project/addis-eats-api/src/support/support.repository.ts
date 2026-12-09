@@ -1,0 +1,33 @@
+import { Injectable } from '@nestjs/common';
+import type { SupportMessage, TriageResult } from './support.types';
+
+export interface SupportMessageRepository {
+  save(message: SupportMessage): SupportMessage;
+  updateTriage(id: string, triage: TriageResult): boolean;
+}
+
+@Injectable()
+export class InMemorySupportMessageRepository implements SupportMessageRepository {
+  private readonly messages = new Map<string, SupportMessage>();
+
+  save(message: SupportMessage): SupportMessage {
+    this.messages.set(message.id, message);
+    return message;
+  }
+
+  updateTriage(id: string, triage: TriageResult): boolean {
+    const message = this.messages.get(id);
+
+    if (!message) {
+      return false;
+    }
+
+    this.messages.set(id, {
+      ...message,
+      status: 'CLASSIFIED',
+      triage,
+    });
+
+    return true;
+  }
+}
