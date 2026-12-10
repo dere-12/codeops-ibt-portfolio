@@ -29,7 +29,9 @@ export class SupportController {
     description:
       'The message is invalid or includes fields other than message.',
   })
-  submit(@Body() dto: CreateSupportMessageDto): SupportMessageAcceptedDto {
+  submit(
+    @Body() dto: CreateSupportMessageDto,
+  ): Promise<SupportMessageAcceptedDto> {
     return this.supportService.submit(dto);
   }
 }

@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { Module, MiddlewareConsumer } from '@nestjs/common';
 import type { NestModule } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { BullModule } from '@nestjs/bullmq';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AppController } from './app.controller';
@@ -20,19 +22,53 @@ import { OrdersModule } from './orders/orders.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { DishesModule } from './dishes/dishes.module';
 import { SupportModule } from './support/support.module';
+import { JobsModule } from './jobs/jobs.module';
+import { BlockController } from './block.controller';
+import { EventLoopMonitorService } from './common/monitoring/event-loop-monitor.service';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+
+    BullModule.forRootAsync('producer', {
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        connection: {
+          host: config.get<string>('REDIS_HOST', '127.0.0.1'),
+          port: Number(config.get<string>('REDIS_PORT', '6379')),
+          maxRetriesPerRequest: 1,
+          enableOfflineQueue: false,
+        },
+      }),
+    }),
+
+    BullModule.forRootAsync('worker', {
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        connection: {
+          host: config.get<string>('REDIS_HOST', '127.0.0.1'),
+          port: Number(config.get<string>('REDIS_PORT', '6379')),
+          maxRetriesPerRequest: null,
+        },
+      }),
+    }),
+
+    ScheduleModule.forRoot(),
+
     ServeStaticModule.forRoot({
       rootPath: resolve(process.cwd(), process.env.UPLOAD_DIR ?? 'uploads'),
       serveRoot: '/static',
     }),
+
     ThrottlerModule.forRoot([
       { name: 'default', ttl: 60_000, limit: 300 },
       { name: 'strict', ttl: 900_000, limit: 5 },
     ]),
+
     EventEmitterModule.forRoot(),
+
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',
@@ -81,15 +117,18 @@ import { SupportModule } from './support/support.module';
             : undefined,
       },
     }),
+
     OrdersModule,
     RestaurantsModule,
     DishesModule,
     AuthModule,
     SupportModule,
+    JobsModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, BlockController],
   providers: [
     AppService,
+    EventLoopMonitorService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

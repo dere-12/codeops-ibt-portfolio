@@ -2,19 +2,20 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Inject, Injectable } from '@nestjs/common';
-import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { PinoLogger } from 'nestjs-pino';
 import { AI_SERVICE } from '../common/ai/ai.tokens';
 import type { AiService } from '../common/ai/ai.service';
+import {
+  NOTIFICATIONS_QUEUE,
+  SUPPORT_TRIAGE_JOB,
+} from '../notifications/notifications.constants';
 import { CreateSupportMessageDto } from './dto/create-support-message.dto';
 import { SupportMessageAcceptedDto } from './dto/support-message-accepted.dto';
 import { TriageResultDto } from './dto/triage-result.dto';
-import {
-  SUPPORT_MESSAGE_SUBMITTED_EVENT,
-  type SupportMessageSubmittedEvent,
-} from './support.events';
 import { SUPPORT_MESSAGE_REPOSITORY } from './support.tokens';
 import type { SupportMessageRepository } from './support.repository';
 import {
@@ -31,7 +32,8 @@ export class SupportService {
     @Inject(SUPPORT_MESSAGE_REPOSITORY)
     private readonly repository: SupportMessageRepository,
     @Inject(AI_SERVICE) private readonly ai: AiService,
-    private readonly events: EventEmitter2,
+    @InjectQueue(NOTIFICATIONS_QUEUE)
+    private readonly notificationsQueue: Queue,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(SupportService.name);
@@ -46,7 +48,9 @@ export class SupportService {
     }
   }
 
-  submit(dto: CreateSupportMessageDto): SupportMessageAcceptedDto {
+  async submit(
+    dto: CreateSupportMessageDto,
+  ): Promise<SupportMessageAcceptedDto> {
     const message: SupportMessage = {
       id: randomUUID(),
       message: dto.message.trim(),
@@ -55,10 +59,31 @@ export class SupportService {
     };
 
     this.repository.save(message);
-    this.events.emit(SUPPORT_MESSAGE_SUBMITTED_EVENT, {
-      id: message.id,
-      message: message.message,
-    } satisfies SupportMessageSubmittedEvent);
+
+    try {
+      await this.notificationsQueue.add(
+        SUPPORT_TRIAGE_JOB,
+        { supportMessageId: message.id },
+        { jobId: `ai-triage-support-message-${message.id}` },
+      );
+
+      this.logger.info(
+        { supportMessageId: message.id },
+        'Support message triage queued',
+      );
+    } catch (error) {
+      this.logger.error(
+        { supportMessageId: message.id, err: error },
+        'Could not queue support triage; using the previous in-process fallback',
+      );
+
+      void this.classifyMessage(message.id).catch((fallbackError: unknown) => {
+        this.logger.error(
+          { supportMessageId: message.id, err: fallbackError },
+          'In-process support triage fallback failed',
+        );
+      });
+    }
 
     return {
       id: message.id,
@@ -67,10 +92,18 @@ export class SupportService {
     };
   }
 
-  @OnEvent(SUPPORT_MESSAGE_SUBMITTED_EVENT)
-  async classifySubmittedMessage(
-    event: SupportMessageSubmittedEvent,
-  ): Promise<void> {
+  /**
+   * Called by the BullMQ worker. Unexpected errors are allowed to reach BullMQ.
+   */
+  async classifyMessage(supportMessageId: string): Promise<void> {
+    const message = this.repository.byId(supportMessageId);
+
+    if (!message) {
+      throw new Error(
+        `Support message ${supportMessageId} was not found in the in-memory repository`,
+      );
+    }
+
     const startedAt = Date.now();
     let promptTokens = 0;
     let completionTokens = 0;
@@ -79,26 +112,32 @@ export class SupportService {
     try {
       const completion = await this.ai.complete({
         system: this.triageSystemPrompt,
-        user: event.message,
+        user: message.message,
         maxTokens: 40,
         temperature: 0,
       });
 
       promptTokens = completion.promptTokens;
       completionTokens = completion.completionTokens;
-      triage = await this.parseAndValidate(completion.text, event.id);
+      triage = await this.parseAndValidate(completion.text, message.id);
     } catch (error) {
       this.logger.warn(
-        { supportMessageId: event.id, err: error },
+        { supportMessageId: message.id, err: error },
         'AI support classification failed; fallback result will be stored',
       );
     }
 
-    this.repository.updateTriage(event.id, triage);
+    const updated = this.repository.updateTriage(message.id, triage);
+
+    if (!updated) {
+      throw new Error(
+        `Could not save triage for support message ${message.id}`,
+      );
+    }
 
     this.logger.info(
       {
-        supportMessageId: event.id,
+        supportMessageId: message.id,
         category: triage.category,
         urgency: triage.urgency,
         latencyMs: Date.now() - startedAt,

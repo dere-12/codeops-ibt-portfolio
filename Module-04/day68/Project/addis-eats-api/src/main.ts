@@ -16,6 +16,8 @@ async function bootstrap(): Promise<void> {
 
   app.useLogger(app.get(Logger));
 
+  app.enableShutdownHooks();
+
   app.use(helmet());
 
   app.useBodyParser('json', { limit: '1mb' });

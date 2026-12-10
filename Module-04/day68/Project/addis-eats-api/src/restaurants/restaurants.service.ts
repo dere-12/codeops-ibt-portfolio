@@ -98,6 +98,16 @@ export class RestaurantsService {
     return this.toResponse(restaurant);
   }
 
+  referencedImageKeys(): string[] {
+    return this.repository
+      .all()
+      .flatMap((restaurant) =>
+        [restaurant.imageKey, restaurant.imageThumbKey].filter(
+          (key): key is string => key !== undefined,
+        ),
+      );
+  }
+
   create(input: CreateRestaurantInput): RestaurantResponse {
     const id =
       Math.max(0, ...this.repository.all().map((restaurant) => restaurant.id)) +

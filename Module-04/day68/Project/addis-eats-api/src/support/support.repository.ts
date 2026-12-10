@@ -3,6 +3,7 @@ import type { SupportMessage, TriageResult } from './support.types';
 
 export interface SupportMessageRepository {
   save(message: SupportMessage): SupportMessage;
+  byId(id: string): SupportMessage | undefined;
   updateTriage(id: string, triage: TriageResult): boolean;
 }
 
@@ -13,6 +14,10 @@ export class InMemorySupportMessageRepository implements SupportMessageRepositor
   save(message: SupportMessage): SupportMessage {
     this.messages.set(message.id, message);
     return message;
+  }
+
+  byId(id: string): SupportMessage | undefined {
+    return this.messages.get(id);
   }
 
   updateTriage(id: string, triage: TriageResult): boolean {

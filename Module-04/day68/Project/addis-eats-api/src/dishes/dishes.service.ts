@@ -58,6 +58,16 @@ export class DishesService {
     return this.toResponse(this.findDish(id));
   }
 
+  referencedImageKeys(): string[] {
+    return this.dishRepository
+      .all()
+      .flatMap((dish) =>
+        [dish.imageKey, dish.imageThumbKey].filter(
+          (key): key is string => key !== undefined,
+        ),
+      );
+  }
+
   findByIds(ids: number[]): Dish[] {
     const requestedIds = new Set(ids);
 

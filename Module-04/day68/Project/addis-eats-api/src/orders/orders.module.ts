@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsQueueModule } from '../notifications/notifications-queue.module';
 import { AuthModule } from '../auth/auth.module';
 import { RestaurantOwnershipGuard } from '../common/guards/restaurant-ownership.guard';
 import { OrderPolicyGuard } from '../common/guards/order-policy.guard';
@@ -23,6 +24,7 @@ import { RestaurantOrdersController } from './restaurant-orders.controller';
     DishesModule,
     UsersModule,
     MailModule,
+    NotificationsQueueModule,
   ],
   controllers: [OrdersController, RestaurantOrdersController],
   providers: [
@@ -38,5 +40,6 @@ import { RestaurantOrdersController } from './restaurant-orders.controller';
       useClass: InMemoryOrderRepository,
     },
   ],
+  exports: [OrdersService, NotificationsService],
 })
 export class OrdersModule {}
