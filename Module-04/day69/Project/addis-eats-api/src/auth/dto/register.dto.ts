@@ -6,7 +6,7 @@ export class RegisterDto {
   @IsEmail()
   email!: string;
 
-  @ApiProperty({ example: 'MesobCustomer123!' })
+  @ApiProperty({ minLength: 8 })
   @IsString()
   @MinLength(8)
   password!: string;

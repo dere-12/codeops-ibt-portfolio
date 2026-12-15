@@ -24,18 +24,18 @@
 
 ## Attack findings
 
-| #   | Attack                                                       | Expected result                                | Finding |
-| --- | ------------------------------------------------------------ | ---------------------------------------------- | ------- |
-| 1   | Enumerate orders 1–500 using an authenticated customer token | 404 for orders belonging to other customers    | Passed  |
-| 2   | Register with `"roles": ["staff"]`                           | 400, identifying the unexpected roles property | Passed  |
-| 3   | Send six incorrect login requests                            | 429 with Retry-After                           | Passed  |
-| 4   | Submit a 5 MB JSON request body                              | 413 Payload Too Large                          | Passed  |
-| 5   | DELETE `/api/v1/orders/1` as a customer                      | 403 according to the exercise                  | Passed  |
-| 6   | Request a protected endpoint without Authorization           | 401 Unauthorized                               | Passed  |
-| 7   | Request a protected endpoint using an expired token          | 401 Unauthorized                               | Passed  |
-| 8   | Request `/docs` with NODE_ENV=production                     | 404 Not Found                                  | Passed  |
-| 9   | Send an OPTIONS preflight from an unapproved origin          | No CORS permission                             | Passed  |
-| 10  | Trigger an internal server error and inspect its response    | No stack trace or internal details             | Passed  |
+| #   | Attack                                                       | Expected result                                             | Finding                          |
+| --- | ------------------------------------------------------------ | ----------------------------------------------------------- | -------------------------------- |
+| 1   | Enumerate orders 1–500 using an authenticated customer token | 404 for orders belonging to other customers                 | Passed                           |
+| 2   | Register with `"roles": ["staff"]`                           | 400, identifying the unexpected roles property              | Passed                           |
+| 3   | Send six incorrect login requests                            | 429 with Retry-After                                        | Passed                           |
+| 4   | Submit a 5 MB JSON request body                              | 413 Payload Too Large                                       | Passed                           |
+| 5   | DELETE `/api/v1/orders/1` as its customer                    | 409 for a PREPARING order; 404 for another customer's order | Matches the current order policy |
+| 6   | Request a protected endpoint without Authorization           | 401 Unauthorized                                            | Passed                           |
+| 7   | Request a protected endpoint using an expired token          | 401 Unauthorized                                            | Passed                           |
+| 8   | Request `/docs` with NODE_ENV=production                     | 404 Not Found                                               | Passed                           |
+| 9   | Send an OPTIONS preflight from an unapproved origin          | No CORS permission                                          | Passed                           |
+| 10  | Trigger an internal server error and inspect its response    | No stack trace or internal details                          | Passed                           |
 
 ## Additional request-body checks
 

@@ -40,6 +40,66 @@
         ]
       }
     },
+    "/api/v1/block/sync": {
+      "get": {
+        "operationId": "BlockController_runOnEventLoop_v1",
+        "parameters": [
+          {
+            "name": "rows",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Block"
+        ]
+      }
+    },
+    "/api/v1/block/worker": {
+      "get": {
+        "operationId": "BlockController_runInWorker_v1",
+        "parameters": [
+          {
+            "name": "rows",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Block"
+        ]
+      }
+    },
     "/api/v1/orders": {
       "get": {
         "operationId": "OrdersController_findAll_v1",
@@ -383,383 +443,6 @@
         ]
       }
     },
-    "/api/v1/restaurants": {
-      "get": {
-        "operationId": "RestaurantsController_findAll_v1",
-        "parameters": [
-          {
-            "name": "isOpen",
-            "required": false,
-            "in": "query",
-            "description": "Filter restaurants by whether they are accepting orders.",
-            "schema": {
-              "example": true,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "limit",
-            "required": true,
-            "in": "query",
-            "description": "Maximum number of restaurants to return (1–50).",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "example": 20,
-              "type": "object"
-            }
-          },
-          {
-            "name": "offset",
-            "required": true,
-            "in": "query",
-            "description": "Number of matching restaurants to skip.",
-            "schema": {
-              "minimum": 0,
-              "default": 0,
-              "example": 0,
-              "type": "object"
-            }
-          },
-          {
-            "name": "sort",
-            "required": true,
-            "in": "query",
-            "description": "Sort by name or area; prefix with '-' for descending order.",
-            "schema": {
-              "default": "name",
-              "example": "-name",
-              "type": "string",
-              "enum": [
-                "name",
-                "area",
-                "-name",
-                "-area"
-              ]
-            }
-          },
-          {
-            "name": "fields",
-            "required": false,
-            "in": "query",
-            "description": "Comma-separated fields to include in each result.",
-            "schema": {
-              "example": "id,name,area",
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "id",
-                  "name",
-                  "area",
-                  "isOpen"
-                ]
-              }
-            }
-          },
-          {
-            "name": "area",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PagedRestaurantDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "An area or query parameter is invalid"
-          }
-        },
-        "summary": "List restaurants, optionally filtered by area or availability",
-        "tags": [
-          "restaurants"
-        ]
-      },
-      "post": {
-        "operationId": "RestaurantsController_create_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRestaurantDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Restaurant created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestaurantDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The restaurant data failed validation"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a restaurant",
-        "tags": [
-          "restaurants"
-        ]
-      }
-    },
-    "/api/v1/restaurants/{id}": {
-      "get": {
-        "operationId": "RestaurantsController_findOne_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestaurantDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The restaurant ID must be an integer"
-          },
-          "404": {
-            "description": "The restaurant does not exist"
-          }
-        },
-        "summary": "Get one restaurant by ID",
-        "tags": [
-          "restaurants"
-        ]
-      }
-    },
-    "/api/v1/dishes": {
-      "get": {
-        "operationId": "DishesController_findAll_v1",
-        "parameters": [
-          {
-            "name": "restaurantId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PagedDishDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The restaurantId query parameter must be an integer"
-          }
-        },
-        "summary": "List dishes, optionally filtered by restaurant ID",
-        "tags": [
-          "dishes"
-        ]
-      },
-      "post": {
-        "operationId": "DishesController_create_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateDishDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Dish created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DishDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The dish data failed validation"
-          },
-          "403": {
-            "description": "Only restaurant users may create dishes for their restaurant"
-          },
-          "404": {
-            "description": "The selected restaurant does not exist or is not linked to this user"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a dish for a restaurant",
-        "tags": [
-          "dishes"
-        ]
-      }
-    },
-    "/api/v1/dishes/{id}": {
-      "get": {
-        "operationId": "DishesController_findOne_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DishDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The dish ID must be an integer"
-          },
-          "404": {
-            "description": "The dish does not exist"
-          }
-        },
-        "summary": "Get one dish by ID",
-        "tags": [
-          "dishes"
-        ]
-      }
-    },
-    "/api/v1/restaurants/{restaurantId}/dishes": {
-      "get": {
-        "operationId": "RestaurantDishesController_findByRestaurant_v1",
-        "parameters": [
-          {
-            "name": "restaurantId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PagedDishDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The restaurant ID must be an integer"
-          },
-          "404": {
-            "description": "The restaurant does not exist"
-          }
-        },
-        "summary": "List dishes belonging to a restaurant",
-        "tags": [
-          "dishes"
-        ]
-      }
-    },
-    "/api/v1/restaurants/{restaurantId}/dishes/{dishId}": {
-      "get": {
-        "operationId": "RestaurantDishesController_findOneForRestaurant_v1",
-        "parameters": [
-          {
-            "name": "restaurantId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "dishId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DishDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "A restaurant or dish ID must be an integer"
-          },
-          "404": {
-            "description": "The restaurant or its requested dish does not exist"
-          }
-        },
-        "summary": "Get one dish belonging to a restaurant",
-        "tags": [
-          "dishes"
-        ]
-      }
-    },
     "/api/v1/auth/register": {
       "post": {
         "operationId": "AuthController_register_v1",
@@ -894,6 +577,597 @@
           "auth"
         ]
       }
+    },
+    "/api/v1/restaurants": {
+      "get": {
+        "operationId": "RestaurantsController_findAll_v1",
+        "parameters": [
+          {
+            "name": "isOpen",
+            "required": false,
+            "in": "query",
+            "description": "Filter restaurants by whether they are accepting orders.",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "description": "Maximum number of restaurants to return (1–50).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "example": 20,
+              "type": "object"
+            }
+          },
+          {
+            "name": "offset",
+            "required": true,
+            "in": "query",
+            "description": "Number of matching records to skip.",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "example": 0,
+              "type": "object"
+            }
+          },
+          {
+            "name": "sort",
+            "required": true,
+            "in": "query",
+            "description": "Sort by name or area; prefix with '-' for descending order.",
+            "schema": {
+              "default": "name",
+              "example": "-name",
+              "type": "string",
+              "enum": [
+                "name",
+                "area",
+                "-name",
+                "-area"
+              ]
+            }
+          },
+          {
+            "name": "fields",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated fields to include in each result.",
+            "schema": {
+              "example": "id,name,area,imageThumbUrl",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "area",
+                  "isOpen",
+                  "imageUrl",
+                  "imageThumbUrl"
+                ]
+              }
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedRestaurantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An area or query parameter is invalid"
+          }
+        },
+        "summary": "List restaurants, optionally filtered by area or availability",
+        "tags": [
+          "restaurants"
+        ]
+      },
+      "post": {
+        "operationId": "RestaurantsController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRestaurantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restaurant created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurant data failed validation"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a restaurant",
+        "tags": [
+          "restaurants"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{id}": {
+      "get": {
+        "operationId": "RestaurantsController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurant ID must be an integer"
+          },
+          "404": {
+            "description": "The restaurant does not exist"
+          }
+        },
+        "summary": "Get one restaurant by ID",
+        "tags": [
+          "restaurants"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurantId}/image": {
+      "post": {
+        "operationId": "RestaurantsController_uploadImage_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restaurant image uploaded and processed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The file field is missing or invalid"
+          },
+          "403": {
+            "description": "Only the restaurant owner or staff may upload this image"
+          },
+          "404": {
+            "description": "The restaurant does not exist or is not owned by this user"
+          },
+          "413": {
+            "description": "The uploaded file exceeds 2 MB"
+          },
+          "422": {
+            "description": "The file is not an accepted image"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload or replace a restaurant image",
+        "tags": [
+          "restaurants"
+        ]
+      }
+    },
+    "/api/v1/dishes": {
+      "get": {
+        "operationId": "DishesController_findAll_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedDishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurantId query parameter must be an integer"
+          }
+        },
+        "summary": "List dishes, optionally filtered by restaurant ID",
+        "tags": [
+          "dishes"
+        ]
+      },
+      "post": {
+        "operationId": "DishesController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dish created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The dish data failed validation"
+          },
+          "403": {
+            "description": "Only restaurant users may create dishes for their restaurant"
+          },
+          "404": {
+            "description": "The selected restaurant does not exist or is not linked to this user"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a dish for a restaurant",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/dishes/{id}": {
+      "get": {
+        "operationId": "DishesController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The dish ID must be an integer"
+          },
+          "404": {
+            "description": "The dish does not exist"
+          }
+        },
+        "summary": "Get one dish by ID",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/dishes/{id}/image": {
+      "post": {
+        "operationId": "DishesController_uploadImage_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dish image uploaded and processed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The file field is missing or invalid"
+          },
+          "403": {
+            "description": "Only restaurant users and staff may upload dish images"
+          },
+          "404": {
+            "description": "The dish does not exist or belongs to another restaurant"
+          },
+          "413": {
+            "description": "The uploaded file exceeds 2 MB"
+          },
+          "422": {
+            "description": "The file is not an accepted image"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload or replace a dish image",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurantId}/dishes": {
+      "get": {
+        "operationId": "RestaurantDishesController_findByRestaurant_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedDishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The restaurant ID must be an integer"
+          },
+          "404": {
+            "description": "The restaurant does not exist"
+          }
+        },
+        "summary": "List dishes belonging to a restaurant",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurantId}/dishes/{dishId}": {
+      "get": {
+        "operationId": "RestaurantDishesController_findOneForRestaurant_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "dishId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DishDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A restaurant or dish ID must be an integer"
+          },
+          "404": {
+            "description": "The restaurant or its requested dish does not exist"
+          }
+        },
+        "summary": "Get one dish belonging to a restaurant",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/support-messages/{id}": {
+      "get": {
+        "operationId": "SupportController_getStatus_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current classification status and result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportMessageStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The message ID must be a UUID"
+          },
+          "404": {
+            "description": "The support message does not exist"
+          }
+        },
+        "summary": "Get the status of a submitted support message",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/api/v1/support-messages": {
+      "post": {
+        "operationId": "SupportController_submit_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupportMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Message accepted. Classification runs after the HTTP response is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportMessageAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The message is invalid or includes fields other than message."
+          }
+        },
+        "summary": "Submit a customer support message for background classification",
+        "tags": [
+          "support"
+        ]
+      }
     }
   },
   "info": {
@@ -922,6 +1196,10 @@
     {
       "name": "system",
       "description": "Application status and health endpoints"
+    },
+    {
+      "name": "support",
+      "description": "Customer support messages and asynchronous classification"
     }
   ],
   "servers": [],
@@ -1194,6 +1472,107 @@
           "status"
         ]
       },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@mesob.test"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 7
+          },
+          "email": {
+            "type": "string",
+            "example": "customer@mesob.test"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "courier",
+                "restaurant",
+                "staff"
+              ]
+            },
+            "example": [
+              "customer"
+            ]
+          },
+          "restaurantId": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "roles"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@mesob.test"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "TokenPairDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Short-lived access token."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Longer-lived refresh token."
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token returned by login or refresh."
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
       "RestaurantListItemDto": {
         "type": "object",
         "properties": {
@@ -1222,6 +1601,16 @@
             "type": "boolean",
             "description": "Present when `isOpen` is included in the requested fields.",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public URL for the full-size image, when requested."
+          },
+          "imageThumbUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public URL for the thumbnail, when requested."
           }
         }
       },
@@ -1294,13 +1683,25 @@
             "type": "boolean",
             "description": "Whether the restaurant is currently accepting orders.",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public URL for the full-size image, or null before an image is uploaded."
+          },
+          "imageThumbUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public URL for the thumbnail, or null before an image is uploaded."
           }
         },
         "required": [
           "id",
           "name",
           "area",
-          "isOpen"
+          "isOpen",
+          "imageUrl",
+          "imageThumbUrl"
         ]
       },
       "CreateRestaurantDto": {
@@ -1358,13 +1759,25 @@
             "type": "number",
             "description": "Price in whole santim; 24000 santim equals 240.00 ETB.",
             "example": 24000
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public URL for the full-size image, or null before an image is uploaded."
+          },
+          "imageThumbUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public URL for the thumbnail, or null before an image is uploaded."
           }
         },
         "required": [
           "id",
           "restaurantId",
           "name",
-          "priceSantim"
+          "priceSantim",
+          "imageUrl",
+          "imageThumbUrl"
         ]
       },
       "PagedDishDto": {
@@ -1377,7 +1790,9 @@
                 "id": 1,
                 "restaurantId": 1,
                 "name": "Doro Wat",
-                "priceSantim": 32000
+                "priceSantim": 32000,
+                "imageUrl": null,
+                "imageThumbUrl": null
               }
             ],
             "type": "array",
@@ -1436,107 +1851,93 @@
           "priceSantim"
         ]
       },
-      "RegisterDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "customer@mesob.test"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 8,
-            "example": "MesobCustomer123!"
-          }
-        },
-        "required": [
-          "email",
-          "password"
-        ]
-      },
-      "UserDto": {
+      "SupportMessageStatusDto": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "number",
-            "example": 7
-          },
-          "email": {
             "type": "string",
-            "example": "customer@mesob.test"
+            "example": "45b7b9a2-2cb7-4e88-bd1a-a44f90f3c9c8"
           },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "customer",
-                "courier",
-                "restaurant",
-                "staff"
-              ]
-            },
-            "example": [
-              "customer"
-            ]
+          "status": {
+            "enum": [
+              "PENDING",
+              "CLASSIFIED"
+            ],
+            "type": "string",
+            "example": "PENDING"
           },
-          "restaurantId": {
-            "type": "number",
-            "example": 1
+          "category": {
+            "nullable": true,
+            "enum": [
+              "DELIVERY_FAILURE",
+              "FOOD_QUALITY",
+              "PAYMENT",
+              "ACCOUNT",
+              "OTHER"
+            ],
+            "type": "string",
+            "example": null
+          },
+          "urgency": {
+            "nullable": true,
+            "enum": [
+              "LOW",
+              "HIGH"
+            ],
+            "type": "string",
+            "example": null
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-12T10:00:00.000Z"
           }
         },
         "required": [
           "id",
-          "email",
-          "roles"
+          "status",
+          "category",
+          "urgency",
+          "createdAt"
         ]
       },
-      "LoginDto": {
+      "CreateSupportMessageDto": {
         "type": "object",
         "properties": {
-          "email": {
+          "message": {
             "type": "string",
-            "format": "email",
-            "example": "customer@mesob.test"
+            "minLength": 3,
+            "maxLength": 1000,
+            "example": "My food never arrived",
+            "description": "The support message only. Do not include customer names or phone numbers."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "SupportMessageAcceptedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "45b7b9a2-2cb7-4e88-bd1a-a44f90f3c9c8"
           },
-          "password": {
+          "status": {
+            "enum": [
+              "PENDING"
+            ],
             "type": "string",
-            "example": "MesobCustomer123!"
-          }
-        },
-        "required": [
-          "email",
-          "password"
-        ]
-      },
-      "TokenPairDto": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "description": "Short-lived access token."
+            "example": "PENDING"
           },
-          "refreshToken": {
+          "createdAt": {
             "type": "string",
-            "description": "Longer-lived refresh token."
+            "example": "2026-12-07T08:30:00.000Z"
           }
         },
         "required": [
-          "accessToken",
-          "refreshToken"
-        ]
-      },
-      "RefreshTokenDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "description": "The refresh token returned by login or refresh."
-          }
-        },
-        "required": [
-          "refreshToken"
+          "id",
+          "status",
+          "createdAt"
         ]
       }
     }

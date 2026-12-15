@@ -13,8 +13,10 @@ import {
   NOTIFICATIONS_QUEUE,
   SUPPORT_TRIAGE_JOB,
 } from '../notifications/notifications.constants';
+import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
 import { CreateSupportMessageDto } from './dto/create-support-message.dto';
 import { SupportMessageAcceptedDto } from './dto/support-message-accepted.dto';
+import { SupportMessageStatusDto } from './dto/support-message-status.dto';
 import { TriageResultDto } from './dto/triage-result.dto';
 import { SUPPORT_MESSAGE_REPOSITORY } from './support.tokens';
 import type { SupportMessageRepository } from './support.repository';
@@ -46,6 +48,22 @@ export class SupportService {
     if (!this.triageSystemPrompt.trim()) {
       throw new Error('The support triage system prompt is empty');
     }
+  }
+
+  findOne(id: string): SupportMessageStatusDto {
+    const message = this.repository.byId(id);
+
+    if (!message) {
+      throw new ResourceNotFoundError('Support message', id);
+    }
+
+    return {
+      id: message.id,
+      status: message.status,
+      category: message.triage?.category ?? null,
+      urgency: message.triage?.urgency ?? null,
+      createdAt: message.createdAt,
+    };
   }
 
   async submit(
@@ -92,9 +110,6 @@ export class SupportService {
     };
   }
 
-  /**
-   * Called by the BullMQ worker. Unexpected errors are allowed to reach BullMQ.
-   */
   async classifyMessage(supportMessageId: string): Promise<void> {
     const message = this.repository.byId(supportMessageId);
 

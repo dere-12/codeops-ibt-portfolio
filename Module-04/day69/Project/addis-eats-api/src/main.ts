@@ -60,6 +60,10 @@ async function bootstrap(): Promise<void> {
     .addTag('orders', 'Customer orders and their status')
     .addTag('auth', 'User registration and authentication')
     .addTag('system', 'Application status and health endpoints')
+    .addTag(
+      'support',
+      'Customer support messages and asynchronous classification',
+    )
     .addBearerAuth()
     .build();
 

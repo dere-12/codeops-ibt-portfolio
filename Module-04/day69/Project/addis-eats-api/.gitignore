@@ -57,5 +57,11 @@ pids
 *.seed
 *.pid.lock
 
-# Diagnostic reports (https://nodejs.org/api/report.html)
+# Diagnostic reports
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Postman local environment exports can contain credentials and tokens
+postman/*.postman_environment.json
+
+# Generated Newman reports
+reports/

@@ -92,9 +92,6 @@ export class SupportService {
     };
   }
 
-  /**
-   * Called by the BullMQ worker. Unexpected errors are allowed to reach BullMQ.
-   */
   async classifyMessage(supportMessageId: string): Promise<void> {
     const message = this.repository.byId(supportMessageId);
 
