@@ -21,7 +21,7 @@ export const USERS_SEED: User[] = [
     id: 3,
     email: 'courier@mesob.test',
     passwordHash:
-      '$argon2id$v=19$m=65536,t=3,p=4$Nj8jGdjRW0DBMY0ewMncCQ$gLiwqv+V07mHvIDbssoQAclS+QIuy1Jkj/cuqu+b1Vc',
+      '$argon2id$v=19$m=65536,t=3,p=4$hZCaAt7flVfTB6u3M3aiOA$Sn87Nh3pAVHCCWr+EhGA+mgJcB7QGfulVdbEnMgjHeQ',
     roles: ['courier'],
     refreshHash: null,
   },
@@ -30,8 +30,16 @@ export const USERS_SEED: User[] = [
     email: 'restaurant@mesob.test',
     passwordHash:
       '$argon2id$v=19$m=65536,t=3,p=4$KPoEK8NG/9pQuJKXcmLByw$f5nES9kQLa1Q1/rVhSaobpSCM1RTlBVpI0LbHGKypVo',
-    roles: ['customer', 'restaurant'],
+    roles: ['restaurant'],
     restaurantId: 1,
+    refreshHash: null,
+  },
+  {
+    id: 5,
+    email: 'customer2@mesob.test',
+    passwordHash:
+      '$argon2id$v=19$m=65536,t=3,p=4$SalXFGo2laN9/h3HyB3cpg$65zsevMP/ZwChVf2e7PisXzvqZ7aXbCXkIZ9tUJeO+c',
+    roles: ['customer'],
     refreshHash: null,
   },
 ];

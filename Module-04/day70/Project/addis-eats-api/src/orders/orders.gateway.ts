@@ -13,6 +13,7 @@ import {
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { isAllowedWebSocketOrigin } from '../config/websocket-origin';
 import { Public } from '../common/decorators/public.decorator';
 import { OrderPolicy } from '../common/policies/order.policy';
 import { WsAuthService } from '../common/ws/ws-auth.service';
@@ -32,32 +33,11 @@ type OrdersSocket = Socket & {
   data: Socket['data'] & OrdersSocketData;
 };
 
-function isAllowedOrigin(origin: string | undefined): boolean {
-  if (origin === undefined) {
-    return true;
-  }
-
-  const configuredOrigins = (process.env.CORS_ORIGINS ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
-
-  if (process.env.NODE_ENV !== 'production') {
-    const port = process.env.PORT ?? '3000';
-    configuredOrigins.push(
-      `http://localhost:${port}`,
-      `http://127.0.0.1:${port}`,
-    );
-  }
-
-  return configuredOrigins.includes(origin);
-}
-
 @WebSocketGateway({
   namespace: '/orders',
   cors: {
     origin: (origin, callback) => {
-      const allowed = isAllowedOrigin(origin);
+      const allowed = isAllowedWebSocketOrigin(origin);
       callback(
         allowed ? null : new Error('Origin not allowed by WebSocket CORS'),
         allowed,

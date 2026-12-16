@@ -1,18 +1,19 @@
 import { writeFileSync } from 'node:fs';
 import { VersioningType } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
+
+  const config = app.get(ConfigService);
 
   app.useLogger(app.get(Logger));
 
@@ -26,7 +27,8 @@ async function bootstrap(): Promise<void> {
     limit: '1mb',
   });
 
-  const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+  const corsOrigins = config
+    .getOrThrow<string>('CORS_ORIGINS')
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
@@ -45,9 +47,6 @@ async function bootstrap(): Promise<void> {
     type: VersioningType.URI,
     defaultVersion: '1',
   });
-
-  app.useGlobalPipes(new RequestValidationPipe());
-  app.useGlobalFilters(new AllExceptionsFilter());
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Addis Eats API')
@@ -69,7 +68,7 @@ async function bootstrap(): Promise<void> {
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (config.get<string>('NODE_ENV') !== 'production') {
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: {
         persistAuthorization: true,
@@ -77,13 +76,13 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  if (process.env.EXPORT_OPENAPI) {
+  if (config.get<boolean>('EXPORT_OPENAPI', false)) {
     writeFileSync('openapi.json', JSON.stringify(document, null, 2));
     await app.close();
     return;
   }
 
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(config.get<number>('PORT', 3000));
 }
 
 void bootstrap();

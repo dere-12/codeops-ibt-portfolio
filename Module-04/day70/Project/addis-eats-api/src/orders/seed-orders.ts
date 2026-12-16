@@ -40,7 +40,7 @@ export const ORDERS_SEED: Order[] = [
   createSeedOrder(
     2,
     'Marta Alemu',
-    4,
+    5,
     'Kazanchis',
     'PENDING',
     2,
@@ -61,7 +61,7 @@ export const ORDERS_SEED: Order[] = [
   createSeedOrder(
     4,
     'Marta Alemu',
-    4,
+    5,
     'Megenagna',
     'DELIVERED',
     3,
@@ -72,7 +72,7 @@ export const ORDERS_SEED: Order[] = [
   createSeedOrder(
     6,
     'Marta Alemu',
-    4,
+    5,
     'Kazanchis',
     'PREPARING',
     3,
@@ -93,7 +93,7 @@ export const ORDERS_SEED: Order[] = [
   createSeedOrder(
     8,
     'Marta Alemu',
-    4,
+    5,
     'Megenagna',
     'CANCELLED',
     2,
@@ -114,7 +114,7 @@ export const ORDERS_SEED: Order[] = [
   createSeedOrder(
     10,
     'Marta Alemu',
-    4,
+    5,
     'Kazanchis',
     'DELIVERED',
     3,
@@ -135,7 +135,7 @@ export const ORDERS_SEED: Order[] = [
   createSeedOrder(
     12,
     'Marta Alemu',
-    4,
+    5,
     'Megenagna',
     'PENDING',
     2,
@@ -146,9 +146,9 @@ export const ORDERS_SEED: Order[] = [
   createSeedOrder(
     14,
     'Marta Alemu',
-    4,
+    5,
     'Kazanchis',
-    'PENDING',
+    'REFUNDED',
     3,
     'Gomen',
     16000,

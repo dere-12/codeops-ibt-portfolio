@@ -21,7 +21,8 @@
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "evaluate:triage": "npm run build && node dist/support/triage-evaluator.js",
     "openapi:export": "EXPORT_OPENAPI=true npm run start",
-    "test:api": "mkdir -p reports && newman run postman/addis-eats.postman_collection.json -e postman/local.postman_environment.json --reporters cli,htmlextra --reporter-htmlextra-export reports/api-tests.html"
+    "test:api": "mkdir -p reports && newman run postman/addis-eats.postman_collection.json -e postman/local.postman_environment.json --reporters cli,htmlextra --reporter-htmlextra-export reports/api-tests.html",
+    "seed": "npm run build && node dist/seed/seed.js"
   },
   "dependencies": {
     "@nestjs/bullmq": "^12.0.2",
@@ -46,6 +47,7 @@
     "handlebars": "^4.7.10",
     "helmet": "^8.3.0",
     "ioredis": "^6.1.1",
+    "joi": "^17.13.3",
     "nestjs-pino": "^5.3.2",
     "nodemailer": "^10.6.2",
     "openai": "^7.71.0",
@@ -72,6 +74,8 @@
     "@types/passport-jwt": "^4.0.1",
     "@types/supertest": "^7.0.0",
     "jest": "^30.0.0",
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
@@ -81,8 +85,6 @@
     "ts-loader": "^9.5.2",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^6.0.2",
-    "newman": "^6.2.3",
-    "newman-reporter-htmlextra": "^1.23.1"
+    "typescript": "^6.0.2"
   }
 }
