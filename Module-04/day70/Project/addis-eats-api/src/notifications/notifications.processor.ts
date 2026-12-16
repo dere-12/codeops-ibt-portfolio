@@ -14,7 +14,7 @@ import {
 } from './notifications.constants';
 
 @Processor(
-  { name: NOTIFICATIONS_QUEUE, configKey: 'worker' },
+  { name: NOTIFICATIONS_QUEUE, configKey: 'producer' },
   { concurrency: 1 },
 )
 export class NotificationsProcessor extends WorkerHost {

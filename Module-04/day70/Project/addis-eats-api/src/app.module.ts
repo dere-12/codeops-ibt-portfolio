@@ -94,20 +94,6 @@ import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
         connection: {
           host: config.get<string>('REDIS_HOST', '127.0.0.1'),
           port: config.get<number>('REDIS_PORT', 6379),
-          maxRetriesPerRequest: 1,
-          enableOfflineQueue: false,
-        },
-      }),
-    }),
-
-    BullModule.forRootAsync('worker', {
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        connection: {
-          host: config.get<string>('REDIS_HOST', '127.0.0.1'),
-          port: config.get<number>('REDIS_PORT', 6379),
-          maxRetriesPerRequest: null,
         },
       }),
     }),
