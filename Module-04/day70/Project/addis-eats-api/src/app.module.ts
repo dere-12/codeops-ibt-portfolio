@@ -80,8 +80,10 @@ import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
           .default(false),
       }),
       validationOptions: {
-        abortEarly: false,
-        allowUnknown: true,
+        libraryOptions: {
+          abortEarly: false,
+          allowUnknown: true,
+        },
       },
     }),
 
@@ -193,15 +195,20 @@ import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
     SupportModule,
     JobsModule,
   ],
+
   controllers: [AppController, BlockController],
+
   providers: [
     AppService,
     EventLoopMonitorService,
+
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: TimeoutInterceptor },
+
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_PIPE, useClass: RequestValidationPipe },
   ],
