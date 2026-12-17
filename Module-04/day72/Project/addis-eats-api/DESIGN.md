@@ -50,9 +50,12 @@ erDiagram
 | Every quantity is an integer of at least 1    | Same DTO - `OrderLineDto` uses `@IsInt()` and `@Min(1)`                                                                                         |
 | `totalSantim` equals line prices × quantities | `src/orders/orders.service.ts` - `create()` and `priceOrder()` calculate it; clients do not submit it                                           |
 | Every dish belongs to the order's restaurant  | `src/orders/orders.service.ts` - `create()` checks each dish's `restaurantId`                                                                   |
-| Status uses an allowed forward transition     | `src/orders/orders.service.ts` - `ALLOWED_TRANSITIONS` and `updateStatus()`                                                                     |
+| Status uses an allowed forward transition     | `src/orders/transitions.ts` defines allowed next statuses and permitted roles; `OrdersService.updateStatus()` enforces the transition                                                                     |
 | A cancelled order cannot become delivered     | Same transition map - `CANCELLED` has no outgoing transition                                                                                    |
 | A registered email is unique                  | `src/auth/auth.service.ts` - `register()` normalizes and checks email before creating a user; Module 5 still needs a database unique constraint |
+| A restaurant can edit only its own dishes      | `DishPolicy` checks the dish's restaurant ownership; staff can manage dishes                                                                 |
+| A dish update changes only supported fields    | `UpdateDishDto` accepts optional `name` and `priceSantim`; it does not accept `available` or `restaurantId`                                 |
+| Logout invalidates the stored refresh token    | `AuthService.logout()` clears the user's stored refresh-token hash                                                                          |
 
 Module 5 should add foreign keys for user, restaurant, dish, order, and order-line references, plus a database check for positive line quantities. Service checks remain useful for clear client errors; database constraints protect stored data too.
 
@@ -69,7 +72,7 @@ The six rows separate customer and restaurant actors for the shared `PENDING -> 
 | PREPARING  | CANCELLED  | Restaurant    |
 | ON_THE_WAY | DELIVERED  | Courier       |
 
-Any unlisted transition returns `409 Conflict`. The current service has five distinct status pairs; its role checks do not yet match every actor above (Section 7).
+Any unlisted transition returns `409 Conflict`. `src/orders/transitions.ts` is the central transition table: each entry specifies the next status and the roles allowed to perform it. Restaurant actions are also checked against the order's restaurant; courier actions are checked against the assigned courier. Staff can bypass the transition-role lookup.
 
 ### Entity, table, and response mapping
 
@@ -99,6 +102,7 @@ All routes use the `/api/v1` prefix. Collections return `{ items, total, limit, 
 | `/auth/login`                               | POST   | Public                                         | 200 `TokenPairDto`                | 401, 429                     |
 | `/auth/refresh`                             | POST   | Public                                         | 200 `TokenPairDto`                | 401, 429                     |
 | `/auth/me`                                  | GET    | JWT                                            | 200 `UserDto`                     | 401                          |
+| `/auth/logout`                              | POST   | JWT                                            | 204, no body                      | 401                          |
 | `/restaurants`                              | GET    | Public                                         | 200 `Page<RestaurantListItemDto>` | 400                          |
 | `/restaurants/:id`                          | GET    | Public                                         | 200 `RestaurantDto`               | 400, 404                     |
 | `/restaurants`                              | POST   | JWT                                            | 201 `RestaurantDto`               | 400, 401                     |
@@ -106,21 +110,22 @@ All routes use the `/api/v1` prefix. Collections return `{ items, total, limit, 
 | `/dishes`                                   | GET    | Public                                         | 200 `Page<DishDto>`               | 400                          |
 | `/dishes/:id`                               | GET    | Public                                         | 200 `DishDto`                     | 400, 404                     |
 | `/dishes`                                   | POST   | Restaurant owner                               | 201 `DishDto`                     | 400, 401, 403, 404           |
+| `/dishes/:id`                               | PATCH  | Dish's restaurant owner or staff               | 200 `DishDto`                     | 400, 401, 403, 404           |
 | `/dishes/:id/image`                         | POST   | Dish's restaurant owner or staff               | 201 `DishDto`                     | 400, 401, 403, 404, 413, 422 |
 | `/restaurants/:restaurantId/dishes`         | GET    | Public                                         | 200 `Page<DishDto>`               | 400, 404                     |
 | `/restaurants/:restaurantId/dishes/:dishId` | GET    | Public                                         | 200 `DishDto`                     | 400, 404                     |
 | `/orders`                                   | GET    | Customer, courier, or staff                    | 200 `Page<OrderDto>`              | 400, 401, 403                |
 | `/orders/:id`                               | GET    | Read policy: owner, assigned courier, or staff | 200 `OrderDto`                    | 400, 401, 403, 404           |
 | `/orders`                                   | POST   | Customer                                       | 201 `OrderDto`                    | 400, 401, 403, 404, 409, 422 |
-| `/orders/:id/status`                        | PATCH  | Assigned courier or staff                      | 200 `OrderDto`                    | 400, 401, 403, 404, 409      |
+| `/orders/:id/status`                        | PATCH  | Restaurant account for that order, assigned courier, or staff | 200 `OrderDto` | 400, 401, 403, 404, 409 |
 | `/orders/:id`                               | DELETE | Customer (own pending order) or staff          | 204, no body; sets `CANCELLED`    | 400, 401, 403, 404, 409      |
 | `/restaurants/:restaurantId/orders`         | GET    | Restaurant account for it, or staff            | 200 `Page<OrderDto>`              | 400, 401, 403, 404           |
 | `/support-messages`                         | POST   | Public in current code                         | 201 `SupportMessageAcceptedDto`   | 400                          |
 | `/support-messages/:id`                     | GET    | Public                                         | 200 `SupportMessageStatusDto`     | 400, 404                     |
 
-The controllers and exported `openapi.json` contain **26 operations across 22 path patterns**. The Day 69 Postman collection has 51 requests, including a request for every operation; some success requests still lack assertions for their response contract. The global throttle can also return 429; authentication routes have additional strict limits.
+The Day71 controllers and exported `openapi.json` contained **26 operations across 22 path patterns**. Day72 adds `POST /auth/logout` and `PATCH /dishes/:id`, bringing the intended API to **28 operations across 23 path patterns**. Refresh `openapi.json` after the route changes. The Day69 Postman collection contained 51 requests; Day72 adds the courier login, dish update and ownership checks, restaurant order-transition workflow, logout, and refresh-after-logout coverage. Existing requests should be updated rather than duplicated. The global throttle can also return 429; authentication routes have additional strict limits.
 
-**API-standard audit:** all collection routes use `Page<T>`; order cancellation returns 204 with no body; role failures use 403 while ownership/privacy failures use 404; and dish/order prices and totals use santim. Restaurant, dish, and order creation set a `Location` header, but registration, support submission, and image-upload responses do not. All 26 operations appear in OpenAPI, but the protected root route lacks `@ApiBearerAuth()` and is incorrectly shown as public (Section 7). `GET /restaurants/:restaurantId/dishes` already exists; it is not a missing endpoint here. `PATCH /dishes/:id` is missing.
+**API-standard audit:** all collection routes use `Page<T>`; order cancellation and logout return 204 with no body; role failures use 403 while ownership/privacy failures use 404; and dish/order prices and totals use santim. Restaurant, dish, and order creation set a `Location` header, but registration, support submission, and image-upload responses do not. The protected root route still lacks `@ApiBearerAuth()` and is incorrectly shown as public (Section 7). `GET /restaurants/:restaurantId/dishes` already exists; it is not a missing endpoint.
 
 ## 4. Architecture
 
@@ -154,7 +159,7 @@ graph TD
 | Concern        | Mechanism                                                   | One sentence for the document                                                                      |
 | -------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Authentication | Global `JwtAuthGuard`; `@Public()` opts out                 | A valid access token is required unless a route is public.                                         |
-| Authorization  | `RolesGuard`, `@Roles()`, ownership guards, `OrderPolicy`   | Roles restrict routes; ownership and policies restrict individual resources.                       |
+| Authorization  | `RolesGuard`, `@Roles()`, ownership guards, `OrderPolicy`, `DishPolicy` | Roles restrict routes; policies and ownership checks restrict individual resources.               |
 | Validation     | Global `RequestValidationPipe`                              | Bodies are transformed and reject undeclared fields; DTO validators check input rules.             |
 | Errors         | Global `AllExceptionsFilter`                                | Errors share one JSON shape: status, message, path, timestamp, and request ID.                     |
 | Logging        | Pino, request IDs, redaction, logging interceptor           | Requests are logged with an ID and duration; credentials and contact fields are redacted.          |
@@ -171,21 +176,24 @@ There is no server-side cache (public restaurant/dish reads set `Cache-Control: 
 - **D3 - Repository interfaces.** Context: services should not depend on a storage engine. Decision: services use repository contracts; current providers use in-memory classes through `useClass`. Consequence: Module 5 can replace providers, but current records reset on restart. Status: accepted for this course stage.
 - **D4 - Queue retryable background work.** Context: important jobs may fail temporarily. Decision: BullMQ/Redis retries queued jobs (five attempts with exponential backoff); events/WebSockets push status changes. Consequence: support triage and orphan cleanup are queued; order-confirmation email is still called directly and has no durable queue guarantee. Status: accepted with that known divergence.
 - **D5 - No payment integration.** Context: this capstone focuses on the core ordering workflow. Decision: no payment gateway in this module. Consequence: orders record `CASH` or `TELEBIRR` but do not charge or settle payments. Status: accepted; out of scope.
+- **D6 - Account-level refresh-token logout.** Context: the current authentication model stores one refresh-token hash per user. Decision: `POST /auth/logout` clears that stored hash. Consequence: refresh-token use is invalidated for the account, but individual device sessions cannot be revoked independently; an already-issued access token remains valid until expiry. Status: accepted for this course stage; per-device revocation remains a gap.
+- **D7 - Controlled dish updates.** Context: a dish belongs to one restaurant. Decision: `PATCH /dishes/:id` accepts only `name` and `priceSantim`; it does not accept `available` or `restaurantId`. Consequence: a restaurant can update its own dish but cannot transfer it to another restaurant through this endpoint. Status: accepted.
+- **D8 - Centralized order transitions.** Context: status rules should be visible in one place and should identify the permitted actor. Decision: `src/orders/transitions.ts` defines the allowed next status and role for each transition. Consequence: the service checks the transition table, while ownership checks ensure restaurant and courier actions apply to their own orders. Status: accepted.
 
 ## 7. Known divergences
 
-These differences were verified in the Day 70 code. Each has a target day; existing broader limitations remain in [`GAPS.md`](./GAPS.md).
+The first three Day70 divergences were addressed during Day72. The remaining entries have target days; existing broader limitations remain in [`GAPS.md`](./GAPS.md).
 
 | #   | Intended design                                                      | Current code                                                                                                                       | Day |
 | --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --- |
-| 1   | Users can revoke a refresh-token session.                            | No logout route in `AuthController`; see `GAPS.md`.                                                                                | 72  |
-| 2   | Restaurants can edit dishes/prices.                                  | No `PATCH /dishes/:id` in `DishesController`.                                                                                      | 72  |
-| 3   | Restaurant actors accept/cancel orders.                              | Status PATCH allows courier/staff; cancellation allows customer/staff. Restaurant transitions are not authorized.                  | 72  |
+| 1   | ~~Users can revoke refresh-token use through `POST /auth/logout`.~~ | ~~`AuthController.logout()` calls `AuthService.logout()`, which clears the user's stored refresh-token hash. Access tokens remain valid until expiry; per-device revocation remains a gap.~~ | ~~72~~ |
+| 2   | ~~Restaurants can edit their own dishes and prices.~~                | ~~`PATCH /dishes/:id` uses `UpdateDishDto` and `DishPolicy`; only the dish's restaurant owner or staff can update it.~~ | ~~72~~ |
+| 3   | ~~Restaurant actors can perform their allowed order-status transitions.~~ | ~~`PATCH /orders/:id/status` uses the centralized `TRANSITIONS` table and role/ownership checks; staff can bypass the transition-role lookup.~~ | ~~72~~ |
 | 4   | Each support message belongs to a user; submission is authenticated. | `SupportMessage` has no `userId`; both support routes use `@Public()`.                                                             | 73  |
 | 5   | Refund is separate from order status.                                | `REFUNDED` is in `ORDER_STATUSES` and seed data, but has no incoming/outgoing transition.                                          | 73  |
 | 6   | Protected routes are marked protected in OpenAPI.                    | `/` requires JWT at runtime but has no `@ApiBearerAuth()`, so OpenAPI shows it as public.                                          | 74  |
 | 7   | Every successful create returns `Location`.                          | Registration, support submission, and image uploads return 201 without `Location`.                                                 | 74  |
-| 8   | Each Postman route request asserts its response contract.            | All 26 operations have collection requests, but several success requests have no response assertions.                              | 74  |
+| 8   | Each Postman route request asserts its response contract.            | Day72 adds request coverage and assertions for the new endpoints and selected regressions. Some existing success requests still need a complete response-assertion review. | 74  |
 | 9   | The domain layer has no framework dependency.                        | `src/common/policies/order.policy.ts` imports NestJS `Injectable`.                                                                 | 74  |
 | 10  | Order-confirmation notification is a durable queued job.             | `OrdersService.create()` calls `NotificationsService.orderPlaced()` directly; no enqueue call for `ORDER_CONFIRMED_JOB` was found. | 74  |
 

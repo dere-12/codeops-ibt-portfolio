@@ -7,14 +7,14 @@ These entries describe current limitations, why they remain, their impact, and t
 - **What is missing:** PostgreSQL-backed persistence for users, restaurants, dishes, orders, and support messages.
 - **Why:** The current course stage uses in-memory repository implementations behind repository interfaces.
 - **What it affects:** Records are reset when the application process restarts; uploaded files are stored separately on the local filesystem.
-- **When:** Module5 introduces database-backed repositories.
+- **When:** Module 5 introduces database-backed repositories.
 
-## 2. No global logout endpoint
+## 2. No per-device session revocation
 
-- **What is missing:** An API endpoint that lets a user revoke every active login session.
-- **Why:** The current authentication implementation supports access and refresh tokens but does not expose a global logout operation.
-- **What it affects:** A user cannot explicitly revoke all sessions through one API request.
-- **When:** Revisit when the authentication/session scope is extended; this is not added as an unrequested Day70 feature.
+- **What is missing:** The ability to revoke one selected device's refresh-token session while keeping other devices logged in.
+- **Why:** The current authentication implementation stores one refresh-token hash per user, not a separate hash for each device or session.
+- **What it affects:** `POST /auth/logout` clears the user's stored refresh-token hash. This invalidates refresh-token use for the account, including other devices. The access token is not immediately revoked and remains valid until it expires, for up to 15 minutes.
+- **When:** Revisit when authentication is extended to store and manage separate sessions. The current Day72 logout behavior is intentional for this course stage.
 
 ## 3. Rate-limit counters are not shared across application instances
 
@@ -26,13 +26,13 @@ These entries describe current limitations, why they remain, their impact, and t
 ## 4. Orphan-file cleanup has no recorded large-volume load test
 
 - **What is missing:** Evidence that the scheduled orphan-file sweep has been measured with a large upload directory.
-- **Why:** The current implementation provides the weekly scheduled job and cleanup logic, but the uploaded repository does not include a load-test report for this operation.
+- **Why:** The current implementation provides the weekly scheduled job and cleanup logic, but the repository does not include a load-test report for this operation.
 - **What it affects:** Its runtime and resource use with a much larger file collection have not been established.
 - **When:** Revisit when the storage volume and deployment environment are defined.
 
 ## 5. Comprehensive automated integration tests are not yet present
 
 - **What is missing:** A broad automated test suite covering the feature modules and their interactions.
-- **Why:** The current course stage uses the Postman/Newman collection and a small existing e2e test; the dedicated testing module comes later.
-- **What it affects:** Some cross-module behaviors are verified through manual/Postman workflows rather than a complete automated suite.
-- **When:** Module6 introduces the dedicated testing work.
+- **Why:** The current course stage uses the Postman/Newman collection and a small existing e2e test. The dedicated testing module comes later.
+- **What it affects:** Some cross-module behaviors are verified through Postman workflows rather than a comprehensive automated suite. Postman assertions do not replace a complete unit or integration test suite.
+- **When:** Module 6 introduces the dedicated testing work.
