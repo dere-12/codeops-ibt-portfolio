@@ -1,4 +1,11 @@
-import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseIntPipe,
+  Query,
+} from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
@@ -10,6 +17,7 @@ import {
 import { Public } from '../common/decorators/public.decorator';
 import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
 import { RestaurantsService } from '../restaurants/restaurants.service';
+import { DishPageQueryDto } from './dto/dish-page.query';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
 import { DishesService } from './dishes.service';
 
@@ -27,16 +35,21 @@ export class RestaurantDishesController {
   @ApiOperation({ summary: 'List dishes belonging to a restaurant' })
   @ApiOkResponse({ type: PagedDishDto })
   @ApiBadRequestResponse({
-    description: 'The restaurant ID must be an integer',
+    description: 'The restaurant ID or pagination parameters are invalid',
   })
   @ApiNotFoundResponse({ description: 'The restaurant does not exist' })
   @Header('Cache-Control', 'public, max-age=60')
   findByRestaurant(
     @Param('restaurantId', ParseIntPipe) restaurantId: number,
+    @Query() query: DishPageQueryDto,
   ): PagedDishDto {
     this.restaurantsService.findOne(restaurantId);
 
-    return this.dishesService.findByRestaurant(restaurantId);
+    return this.dishesService.findByRestaurant(
+      restaurantId,
+      query.limit,
+      query.offset,
+    );
   }
 
   @Public()

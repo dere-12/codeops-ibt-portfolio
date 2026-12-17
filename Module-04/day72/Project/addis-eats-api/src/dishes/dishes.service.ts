@@ -50,8 +50,23 @@ export class DishesService {
     };
   }
 
-  findByRestaurant(restaurantId: number): Page<DishResponse> {
-    return this.findAll(restaurantId);
+  findByRestaurant(
+    restaurantId: number,
+    limit = 20,
+    offset = 0,
+  ): Page<DishResponse> {
+    const dishes = this.dishRepository
+      .all()
+      .filter((dish) => dish.restaurantId === restaurantId);
+
+    return {
+      items: dishes
+        .slice(offset, offset + limit)
+        .map((dish) => this.toResponse(dish)),
+      total: dishes.length,
+      limit,
+      offset,
+    };
   }
 
   findOne(id: number): DishResponse {
