@@ -119,7 +119,7 @@ export class OrdersController {
   }
 
   @Patch(':id/status')
-  @Roles('courier', 'staff')
+  @Roles('restaurant', 'courier', 'staff')
   @CheckPolicy('updateStatus')
   @ApiOperation({
     summary: 'Update an assigned order status using an allowed transition',
@@ -141,8 +141,9 @@ export class OrdersController {
   updateStatus(
     @CurrentOrder() order: Order,
     @Body() dto: UpdateStatusDto,
+    @Req() request: AuthenticatedRequest,
   ): OrderDto {
-    return this.ordersService.updateStatus(order, dto.status);
+    return this.ordersService.updateStatus(order, dto.status, request.user);
   }
 
   @Delete(':id')

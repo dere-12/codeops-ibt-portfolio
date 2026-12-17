@@ -22,15 +22,7 @@ import type {
   OrderStatus,
 } from './order.types';
 import type { FindOrdersQuery } from './dto/find-orders.query';
-
-const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  PENDING: ['PREPARING', 'CANCELLED'],
-  PREPARING: ['ON_THE_WAY', 'CANCELLED'],
-  ON_THE_WAY: ['DELIVERED'],
-  DELIVERED: [],
-  CANCELLED: [],
-  REFUNDED: [],
-};
+import { TRANSITIONS } from './transitions';
 
 @Injectable()
 export class OrdersService {
@@ -181,8 +173,20 @@ export class OrdersService {
     return order;
   }
 
-  updateStatus(order: Order, next: OrderStatus): Order {
-    if (!ALLOWED_TRANSITIONS[order.status].includes(next)) {
+  updateStatus(
+    order: Order,
+    next: OrderStatus,
+    user: AuthenticatedUser,
+  ): Order {
+    const isStaff = user.roles.includes('staff');
+
+    const allowed = TRANSITIONS[order.status].find(
+      (transition) =>
+        transition.to === next &&
+        transition.roles.some((role) => user.roles.includes(role)),
+    );
+
+    if (!isStaff && !allowed) {
       throw new InvalidTransitionError(order.status, next);
     }
 
@@ -211,7 +215,7 @@ export class OrdersService {
       throw new InvalidTransitionError(order.status, 'CANCELLED');
     }
 
-    this.updateStatus(order, 'CANCELLED');
+    this.updateStatus(order, 'CANCELLED', user);
   }
 
   remove(id: number): void {

@@ -20,8 +20,9 @@ export class OrderPolicy {
 
       case 'updateStatus':
         return (
-          order.courierId === user.id &&
-          (order.status === 'PREPARING' || order.status === 'ON_THE_WAY')
+          order.courierId === user.id ||
+          (user.roles.includes('restaurant') &&
+            user.restaurantId === order.restaurantId)
         );
 
       default: {
