@@ -10,10 +10,10 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiResponse,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';

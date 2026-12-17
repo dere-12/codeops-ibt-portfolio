@@ -161,6 +161,59 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Log in as courier",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Courier login succeeds\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const body = pm.response.json();",
+									"",
+									"pm.test(\"Courier access token is returned\", () => {",
+									"    pm.expect(body.accessToken).to.be.a(\"string\").and.not.empty;",
+									"});",
+									"",
+									"pm.environment.set(\"courierToken\", body.accessToken);"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{courierEmail}}\",\n  \"password\": \"{{courierPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -952,6 +1005,49 @@
 								},
 								{
 									"name": "List dishes belonging to a restaurant",
+									"event": [
+										{
+											"listen": "test",
+											"script": {
+												"exec": [
+													"pm.test(\"Restaurant dishes request succeeds\", () => {",
+													"    pm.response.to.have.status(200);",
+													"});",
+													"",
+													"const body = pm.response.json();",
+													"const restaurantId = Number(pm.environment.get(\"restaurantId\"));",
+													"",
+													"pm.test(\"Response follows the Page structure\", () => {",
+													"    pm.expect(body).to.include.all.keys(",
+													"        \"items\",",
+													"        \"total\",",
+													"        \"limit\",",
+													"        \"offset\"",
+													"    );",
+													"",
+													"    pm.expect(body.items).to.be.an(\"array\");",
+													"    pm.expect(body.limit).to.eql(2);",
+													"    pm.expect(body.offset).to.eql(0);",
+													"});",
+													"",
+													"pm.test(\"Dish records belong to the requested restaurant\", () => {",
+													"    body.items.forEach((dish) => {",
+													"        pm.expect(dish.restaurantId).to.eql(restaurantId);",
+													"    });",
+													"});",
+													"",
+													"pm.test(\"Dish prices are integer santim values\", () => {",
+													"    body.items.forEach((dish) => {",
+													"        pm.expect(Number.isInteger(dish.priceSantim)).to.be.true;",
+													"    });",
+													"});"
+												],
+												"type": "text/javascript",
+												"packages": {},
+												"requests": {}
+											}
+										}
+									],
 									"request": {
 										"method": "GET",
 										"header": [
@@ -961,14 +1057,24 @@
 											}
 										],
 										"url": {
-											"raw": "{{baseUrl}}/restaurants/1/dishes",
+											"raw": "{{baseUrl}}/restaurants/{{restaurantId}}/dishes?limit=2&offset=0",
 											"host": [
 												"{{baseUrl}}"
 											],
 											"path": [
 												"restaurants",
-												"1",
+												"{{restaurantId}}",
 												"dishes"
+											],
+											"query": [
+												{
+													"key": "limit",
+													"value": "2"
+												},
+												{
+													"key": "offset",
+													"value": "0"
+												}
 											]
 										}
 									},
@@ -1725,19 +1831,34 @@
 							"listen": "test",
 							"script": {
 								"exec": [
-									"pm.test(\"Order is created\", () => {",
+									"pm.test(\"Order creation succeeds: HTTP 201\", () => {",
 									"    pm.response.to.have.status(201);",
 									"});",
 									"",
 									"const body = pm.response.json();",
 									"",
-									"pm.test(\"Created order has the expected data\", () => {",
-									"    pm.expect(body.id).to.exist;",
-									"    pm.expect(body.status).to.eql(\"PENDING\");",
-									"    pm.expect(body.totalSantim).to.be.above(0);",
+									"pm.test(\"Created order ID is returned\", () => {",
+									"    pm.expect(body.id).to.be.a(\"number\").and.greaterThan(0);",
 									"});",
 									"",
-									"pm.environment.set(\"createdOrderId\", String(body.id));"
+									"if (Number.isInteger(body.id) && body.id > 0) {",
+									"    pm.environment.set(\"createdOrderId\", String(body.id));",
+									"}",
+									"",
+									"pm.test(\"Order contains dish price snapshots\", () => {",
+									"    pm.expect(body.dishes).to.be.an(\"array\").and.not.empty;",
+									"",
+									"    let calculatedTotal = 0;",
+									"",
+									"    body.dishes.forEach((dish) => {",
+									"        pm.expect(Number.isInteger(dish.priceSantim)).to.be.true;",
+									"        pm.expect(Number.isInteger(dish.quantity)).to.be.true;",
+									"",
+									"        calculatedTotal += dish.priceSantim * dish.quantity;",
+									"    });",
+									"",
+									"    pm.expect(body.totalSantim).to.eql(calculatedTotal);",
+									"});"
 								],
 								"type": "text/javascript",
 								"packages": {},
@@ -2600,13 +2721,37 @@
 				},
 				{
 					"name": "Update an assigned order status using an allowed transition",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Assigned courier can update the order status\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const body = pm.response.json();",
+									"",
+									"pm.test(\"Order reaches ON_THE_WAY status\", () => {",
+									"    pm.expect(body.status).to.eql(\"ON_THE_WAY\");",
+									"    pm.expect(body.id).to.eql(",
+									"        Number(pm.environment.get(\"courierPreparingOrderId\"))",
+									"    );",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
 					"request": {
 						"auth": {
 							"type": "bearer",
 							"bearer": [
 								{
 									"key": "token",
-									"value": "{{staffToken}}",
+									"value": "{{courierToken}}",
 									"type": "string"
 								}
 							]
@@ -2633,13 +2778,13 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/orders/{{preparingOrderId}}/status",
+							"raw": "{{baseUrl}}/orders/{{courierPreparingOrderId}}/status",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"orders",
-								"{{preparingOrderId}}",
+								"{{courierPreparingOrderId}}",
 								"status"
 							]
 						}
@@ -3215,6 +3360,159 @@
 							"body": ""
 						}
 					]
+				},
+				{
+					"name": "Create order for restaurant transition test",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Restaurant transition test order is created\", () => {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const body = pm.response.json();",
+									"",
+									"pm.environment.set(\"restaurantFlowOrderId\", String(body.id));"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customer\": \"Test Customer\",\n  \"area\": \"Bole\",\n  \"restaurantId\": {{restaurantId}},\n  \"lines\": [\n    {\n      \"dishId\": {{dishId}},\n      \"quantity\": 1\n    }\n  ],\n  \"paymentMethod\": \"CASH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/orders",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"orders"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Restaurant starts preparing the order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Restaurant can move its pending order to PREPARING\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().status).to.eql(\"PREPARING\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{restaurantToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"PREPARING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/orders/{{restaurantFlowOrderId}}/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"orders",
+								"{{restaurantFlowOrderId}}",
+								"status"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Restaurant cancels the preparing order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Restaurant can cancel its PREPARING order\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().status).to.eql(\"CANCELLED\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{restaurantToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"CANCELLED\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/orders/{{restaurantFlowOrderId}}/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"orders",
+								"{{restaurantFlowOrderId}}",
+								"status"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -3534,6 +3832,72 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Update a dish belonging to another restaurant → 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"A restaurant cannot update another restaurant's dish\", () => {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Error response follows the standard structure\", () => {",
+									"    const body = pm.response.json();",
+									"",
+									"    pm.expect(body).to.include.all.keys(",
+									"        \"statusCode\",",
+									"        \"message\",",
+									"        \"path\",",
+									"        \"timestamp\",",
+									"        \"requestId\"",
+									"    );",
+									"",
+									"    pm.expect(body).to.not.have.property(\"stack\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{restaurantToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Unauthorized Dish Change\",\n  \"priceSantim\": 15000\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dishes/{{foreignDishId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dishes",
+								"{{foreignDishId}}"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -3726,8 +4090,15 @@
 							"listen": "test",
 							"script": {
 								"exec": [
+									"pm.test(\"Rate-limited login returns 429\", () => {",
+									"    pm.response.to.have.status(429);",
+									"});",
+									"",
 									"pm.test(\"Rate limit includes Retry-After\", () => {",
-									"    pm.response.to.have.status(401);",
+									"    const retryAfter = pm.response.headers.get(\"Retry-After\");",
+									"",
+									"    pm.expect(retryAfter, \"Retry-After header should exist\").to.exist;",
+									"    pm.expect(Number(retryAfter)).to.be.greaterThan(0);",
 									"});"
 								],
 								"type": "text/javascript",
@@ -5595,6 +5966,273 @@
 							"body": ""
 						}
 					]
+				},
+				{
+					"name": "Update a dish owned by the restaurant",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Dish update succeeds\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const body = pm.response.json();",
+									"",
+									"pm.test(\"The requested dish fields were updated\", () => {",
+									"    pm.expect(body.id).to.eql(",
+									"        Number(pm.environment.get(\"createdDishId\"))",
+									"    );",
+									"",
+									"    pm.expect(body.restaurantId).to.eql(",
+									"        Number(pm.environment.get(\"restaurantId\"))",
+									"    );",
+									"",
+									"    pm.expect(body.name).to.eql(\"Updated Test Dish\");",
+									"    pm.expect(body.priceSantim).to.eql(14000);",
+									"});",
+									"",
+									"pm.test(\"Updated price is an integer santim value\", () => {",
+									"    pm.expect(Number.isInteger(body.priceSantim)).to.be.true;",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{restaurantToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Updated Test Dish\",\n  \"priceSantim\": 14000\n}",
+							"options": {
+								"raw": {
+									"headerFamily": "json",
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dishes/{{createdDishId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dishes",
+								"{{createdDishId}}"
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Dish created",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer <token>",
+										"description": "Added as a part of security scheme: bearer"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"restaurantId\": 1,\n  \"name\": \"Doro Wat\",\n  \"priceSantim\": 24000\n}",
+									"options": {
+										"raw": {
+											"headerFamily": "json",
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/dishes",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"dishes"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"id\": 1,\n  \"restaurantId\": 1,\n  \"name\": \"Doro Wat\",\n  \"priceSantim\": 24000,\n  \"imageUrl\": \"string\",\n  \"imageThumbUrl\": \"string\"\n}"
+						},
+						{
+							"name": "The dish data failed validation",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer <token>",
+										"description": "Added as a part of security scheme: bearer"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"restaurantId\": 1,\n  \"name\": \"Doro Wat\",\n  \"priceSantim\": 24000\n}",
+									"options": {
+										"raw": {
+											"headerFamily": "json",
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/dishes",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"dishes"
+									]
+								}
+							},
+							"status": "Bad Request",
+							"code": 400,
+							"_postman_previewlanguage": "text",
+							"header": [],
+							"cookie": [],
+							"body": ""
+						},
+						{
+							"name": "Only restaurant users may create dishes for their restaurant",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer <token>",
+										"description": "Added as a part of security scheme: bearer"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"restaurantId\": 1,\n  \"name\": \"Doro Wat\",\n  \"priceSantim\": 24000\n}",
+									"options": {
+										"raw": {
+											"headerFamily": "json",
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/dishes",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"dishes"
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "text",
+							"header": [],
+							"cookie": [],
+							"body": ""
+						},
+						{
+							"name": "The selected restaurant does not exist or is not linked to this user",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer <token>",
+										"description": "Added as a part of security scheme: bearer"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"restaurantId\": 1,\n  \"name\": \"Doro Wat\",\n  \"priceSantim\": 24000\n}",
+									"options": {
+										"raw": {
+											"headerFamily": "json",
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/dishes",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"dishes"
+									]
+								}
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "text",
+							"header": [],
+							"cookie": [],
+							"body": ""
+						}
+					]
 				}
 			]
 		},
@@ -5877,6 +6515,16 @@
 						{
 							"name": "Return the authenticated user",
 							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{courierToken}}",
+											"type": "string"
+										}
+									]
+								},
 								"method": "GET",
 								"header": [
 									{
@@ -5968,6 +6616,103 @@
 									"body": ""
 								}
 							]
+						}
+					]
+				},
+				{
+					"name": "logout",
+					"item": [
+						{
+							"name": "Logout current user",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Logout returns HTTP 204\", () => {",
+											"    pm.response.to.have.status(204);",
+											"});",
+											"",
+											"pm.test(\"Logout returns an empty response body\", () => {",
+											"    pm.expect(pm.response.text()).to.eql(\"\");",
+											"});"
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{accessToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/auth/logout",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"logout"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Refresh token after logout is rejected",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"A refresh token is rejected after logout\", () => {",
+											"    pm.response.to.have.status(401);",
+											"});"
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/auth/refresh",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"refresh"
+									]
+								}
+							},
+							"response": []
 						}
 					]
 				}
