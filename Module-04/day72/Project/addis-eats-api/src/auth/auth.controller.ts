@@ -13,6 +13,7 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -62,6 +63,15 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Invalid refresh token' })
   refresh(@Body() dto: RefreshTokenDto): Promise<TokenPairDto> {
     return this.authService.refresh(dto.refreshToken);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke the current user refresh-token session' })
+  @ApiResponse({ status: 204, description: 'Refresh-token session revoked' })
+  async logout(@Req() request: AuthenticatedRequest): Promise<void> {
+    await this.authService.logout(request.user.id);
   }
 
   @SkipThrottle({ strict: true })

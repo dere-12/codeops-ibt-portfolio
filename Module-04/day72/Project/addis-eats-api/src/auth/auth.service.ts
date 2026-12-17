@@ -48,6 +48,10 @@ export class AuthService {
     return this.issueTokens(user);
   }
 
+  async logout(userId: number): Promise<void> {
+    this.users.setRefreshHash(userId, null);
+  }
+
   async refresh(presented: string): Promise<TokenPairDto> {
     let payload: RefreshTokenPayload;
 
