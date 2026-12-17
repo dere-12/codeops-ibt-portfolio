@@ -14,7 +14,12 @@ import type { StorageService } from '../common/storage/storage.service';
 import { RESTAURANT_REPOSITORY } from '../restaurants/restaurant.tokens';
 import type { RestaurantRepository } from '../restaurants/restaurants.repository';
 import { DISH_REPOSITORY } from './dish.tokens';
-import type { CreateDishInput, Dish, DishResponse } from './dish.types';
+import type {
+  CreateDishInput,
+  Dish,
+  DishResponse,
+  UpdateDishInput,
+} from './dish.types';
 import type { DishRepository } from './dishes.repository';
 
 @Injectable()
@@ -109,6 +114,20 @@ export class DishesService {
     };
 
     return this.toResponse(this.dishRepository.save(dish));
+  }
+
+  update(id: number, input: UpdateDishInput): DishResponse {
+    const dish = this.findDish(id);
+
+    const updatedDish: Dish = {
+      ...dish,
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.priceSantim !== undefined
+        ? { priceSantim: input.priceSantim }
+        : {}),
+    };
+
+    return this.toResponse(this.dishRepository.save(updatedDish));
   }
 
   async setImage(id: number, file: Express.Multer.File): Promise<DishResponse> {

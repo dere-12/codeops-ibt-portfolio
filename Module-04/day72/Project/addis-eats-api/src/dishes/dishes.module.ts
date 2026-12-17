@@ -4,7 +4,9 @@ import { StorageModule } from '../common/storage/storage.module';
 import { RestaurantsModule } from '../restaurants/restaurants.module';
 import { DishesController } from './dishes.controller';
 import { DISH_REPOSITORY } from './dish.tokens';
+import { DishPolicy } from './dish.policy';
 import { DishOwnershipGuard } from './guards/dish-ownership.guard';
+import { DishPolicyGuard } from './guards/dish-policy.guard';
 import { InMemoryDishRepository } from './dishes.repository';
 import { DishesService } from './dishes.service';
 import { RestaurantDishesController } from './restaurant-dishes.controller';
@@ -16,6 +18,8 @@ import { RestaurantDishesController } from './restaurant-dishes.controller';
     DishesService,
     RestaurantOwnershipGuard,
     DishOwnershipGuard,
+    DishPolicyGuard,
+    DishPolicy,
     {
       provide: DISH_REPOSITORY,
       useClass: InMemoryDishRepository,

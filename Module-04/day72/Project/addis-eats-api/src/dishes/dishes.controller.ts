@@ -8,6 +8,7 @@ import {
   HttpStatus,
   MaxFileSizeValidator,
   Param,
+  Patch,
   ParseFilePipe,
   ParseIntPipe,
   Post,
@@ -37,9 +38,14 @@ import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RestaurantOwnershipGuard } from '../common/guards/restaurant-ownership.guard';
 import { MAX_IMAGE_FILE_SIZE } from '../common/storage/upload.constants';
+import { CheckDishPolicy } from './decorators/check-dish-policy.decorator';
+import { CurrentDish } from './decorators/current-dish.decorator';
+import { DishPolicyGuard } from './guards/dish-policy.guard';
 import { DishOwnershipGuard } from './guards/dish-ownership.guard';
 import { CreateDishDto } from './dto/create-dish.dto';
+import { UpdateDishDto } from './dto/update-dish.dto';
 import { DishDto, PagedDishDto } from './dto/dish-response.dto';
+import type { DishResponse } from './dish.types';
 import { DishesService } from './dishes.service';
 
 @SkipThrottle({ strict: true })
@@ -139,6 +145,30 @@ export class DishesController {
     }
 
     return this.dishesService.setImage(id, file);
+  }
+
+  @Patch(':id')
+  @Roles('restaurant', 'staff')
+  @CheckDishPolicy('manage')
+  @UseGuards(DishPolicyGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a dish name or price' })
+  @ApiOkResponse({ type: DishDto, description: 'Dish updated' })
+  @ApiBadRequestResponse({
+    description: 'The dish ID or update data is invalid',
+  })
+  @ApiForbiddenResponse({
+    description: 'Only restaurant users and staff may update dishes',
+  })
+  @ApiNotFoundResponse({
+    description: 'The dish does not exist or belongs to another restaurant',
+  })
+  @Header('Cache-Control', 'no-store')
+  update(
+    @CurrentDish() dish: DishResponse,
+    @Body() dto: UpdateDishDto,
+  ): DishDto {
+    return this.dishesService.update(dish.id, dto);
   }
 
   @Post()

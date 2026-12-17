@@ -27,3 +27,8 @@ export interface CreateDishInput {
   name: string;
   priceSantim: number;
 }
+
+export interface UpdateDishInput {
+  name?: string;
+  priceSantim?: number;
+}
