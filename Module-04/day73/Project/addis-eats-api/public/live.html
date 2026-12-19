@@ -91,8 +91,11 @@
       <h1>Addis Eats - Live Orders</h1>
 
       <p class="muted">
-        Development test client for the Day66 WebSocket exercise. Open this page
-        in two browser tabs to test two accounts.
+        Development test client for Day66 order events and Day73 restaurant dish
+        updates. A restaurant account automatically joins its own restaurant
+        room. Open this page in two browsers: connect one with the restaurant
+        account and the other with a customer account. Only the restaurant
+        account should receive that restaurant's dish updates.
       </p>
 
       <section>
@@ -304,6 +307,10 @@ Ready. Connect with an access token, then watch an order.
           if (event.orderId === watchedOrderId) {
             orderState.textContent = JSON.stringify(event, null, 2);
           }
+        });
+
+        socket.on('dish.updated', (event) => {
+          writeLog('Received dish.updated event for this restaurant.', event);
         });
 
         updateConnectionUI(false);

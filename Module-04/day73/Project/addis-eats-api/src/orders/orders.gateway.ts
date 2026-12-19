@@ -17,8 +17,16 @@ import { isAllowedWebSocketOrigin } from '../config/websocket-origin';
 import { Public } from '../common/decorators/public.decorator';
 import { OrderPolicy } from '../common/policies/order.policy';
 import { WsAuthService } from '../common/ws/ws-auth.service';
-import type { OrderCancelledEvent, OrderStatusEvent } from '../shared/events';
-import { ORDER_EVENTS, ORDER_STATUS_CHANGED_EVENT } from '../shared/events';
+import type {
+  DishUpdatedEvent,
+  OrderCancelledEvent,
+  OrderStatusEvent,
+} from '../shared/events';
+import {
+  DISH_UPDATED_EVENT,
+  ORDER_EVENTS,
+  ORDER_STATUS_CHANGED_EVENT,
+} from '../shared/events';
 import type { WatchOrderDto } from './dto/watch-order.dto';
 import { OrderNotFoundError } from './order.errors';
 import type { Order } from './order.types';
@@ -152,7 +160,7 @@ export class OrdersGateway implements OnGatewayConnection, OnGatewayDisconnect {
   handleOrderStatusChanged(event: OrderStatusEvent): void {
     const room = `order:${event.orderId}`;
 
-    if (event.status === 'CANCELLED') {
+    if (event.to === 'CANCELLED') {
       const cancelledEvent: OrderCancelledEvent = {
         orderId: event.orderId,
         at: event.at,
@@ -163,6 +171,13 @@ export class OrdersGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
 
     this.server.to(room).emit(ORDER_EVENTS.status, event);
+  }
+
+  @OnEvent(DISH_UPDATED_EVENT)
+  handleDishUpdated(event: DishUpdatedEvent): void {
+    this.server
+      .to(`restaurant:${event.restaurantId}`)
+      .emit(DISH_UPDATED_EVENT, event);
   }
 
   private async getAuthenticatedUser(

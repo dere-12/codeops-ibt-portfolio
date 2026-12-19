@@ -5,8 +5,11 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import sharp from 'sharp';
 import { ResourceNotFoundError } from '../common/errors/resource-not-found.error';
+import { DISH_UPDATED_EVENT } from '../shared/events';
+import type { DishUpdatedEvent } from '../shared/events';
 import type { Page } from '../common/page';
 import { STORAGE } from '../common/storage/storage.token';
 import { ALLOWED_IMAGE_MIME_TYPES } from '../common/storage/upload.constants';
@@ -33,6 +36,7 @@ export class DishesService {
     private readonly restaurantRepository: RestaurantRepository,
     @Inject(STORAGE)
     private readonly storage: StorageService,
+    private readonly events: EventEmitter2,
   ) {}
 
   findAll(restaurantId?: number): Page<DishResponse> {
@@ -127,7 +131,26 @@ export class DishesService {
         : {}),
     };
 
-    return this.toResponse(this.dishRepository.save(updatedDish));
+    const savedDish = this.dishRepository.save(updatedDish);
+    const response = this.toResponse(savedDish);
+
+    const dishChanged =
+      savedDish.name !== dish.name ||
+      savedDish.priceSantim !== dish.priceSantim;
+
+    if (dishChanged) {
+      const event: DishUpdatedEvent = {
+        dishId: savedDish.id,
+        restaurantId: savedDish.restaurantId,
+        name: savedDish.name,
+        priceSantim: savedDish.priceSantim,
+        at: new Date().toISOString(),
+      };
+
+      this.events.emit(DISH_UPDATED_EVENT, event);
+    }
+
+    return response;
   }
 
   async setImage(id: number, file: Express.Multer.File): Promise<DishResponse> {

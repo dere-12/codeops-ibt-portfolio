@@ -6,10 +6,12 @@ import { MaintenanceService } from '../maintenance/maintenance.service';
 import { OrdersService } from '../orders/orders.service';
 import { SupportService } from '../support/support.service';
 import { NotificationsService } from './notifications.service';
+import type { OrderStatus } from '../orders/order.types';
 import {
   NOTIFICATIONS_QUEUE,
   ORPHAN_SWEEP_JOB,
   ORDER_CONFIRMED_JOB,
+  ORDER_STATUS_CHANGED_JOB,
   SUPPORT_TRIAGE_JOB,
 } from './notifications.constants';
 
@@ -52,6 +54,48 @@ export class NotificationsProcessor extends WorkerHost {
         this.logger.info(
           { orderId, jobId: job.id },
           'Order confirmation email sent by queue worker',
+        );
+        return;
+      }
+
+      case ORDER_STATUS_CHANGED_JOB: {
+        const { orderId, customerId, to, at } = job.data as {
+          orderId: number;
+          customerId: number;
+          to: OrderStatus;
+          at: string;
+        };
+        const order = this.ordersService.findOne(orderId);
+
+        if (order.customerId !== customerId) {
+          this.logger.warn(
+            {
+              orderId,
+              eventCustomerId: customerId,
+              currentCustomerId: order.customerId,
+              jobId: job.id,
+            },
+            'Skipped order status notification because the order owner no longer matches the event',
+          );
+          return;
+        }
+
+        const markKey = `sent:order-status:${orderId}:${customerId}:${to}:${at}`;
+
+        if (await this.marks.has(markKey)) {
+          this.logger.info(
+            { orderId, status: to, jobId: job.id },
+            'Duplicate order status notification skipped; it was already sent',
+          );
+          return;
+        }
+
+        await this.notificationsService.sendOrderStatusUpdate(order, to);
+        await this.marks.markSent(markKey);
+
+        this.logger.info(
+          { orderId, status: to, jobId: job.id },
+          'Order status notification sent by queue worker',
         );
         return;
       }

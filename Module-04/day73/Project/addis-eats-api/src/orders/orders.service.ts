@@ -195,6 +195,12 @@ export class OrdersService {
 
     const event: OrderStatusEvent = {
       orderId: updatedOrder.id,
+      from: order.status,
+      to: updatedOrder.status,
+      customerId: updatedOrder.customerId,
+      ...(updatedOrder.courierId !== undefined
+        ? { courierId: updatedOrder.courierId }
+        : {}),
       status: updatedOrder.status,
       at: new Date().toISOString(),
     };

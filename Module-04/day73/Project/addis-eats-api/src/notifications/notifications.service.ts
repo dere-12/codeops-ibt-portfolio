@@ -12,7 +12,7 @@ import type {
   MailerService,
   SendMailInput,
 } from '../common/mail/mailer.service';
-import type { Order } from '../orders/order.types';
+import type { Order, OrderStatus } from '../orders/order.types';
 
 @Injectable()
 export class NotificationsService {
@@ -79,6 +79,43 @@ export class NotificationsService {
     };
 
     await this.mailer.send(input);
+  }
+
+  async sendOrderStatusUpdate(
+    order: Order,
+    status: OrderStatus,
+  ): Promise<void> {
+    const owner = this.usersService.findById(order.customerId);
+
+    if (!owner) {
+      throw new Error(
+        `Cannot send order status update: customer ${order.customerId} was not found`,
+      );
+    }
+
+    const restaurant = this.restaurantsService.findOne(order.restaurantId);
+    const templateData = {
+      customer: order.customer,
+      orderId: order.id,
+      restaurantName: restaurant.name,
+      status,
+    };
+
+    const html = Handlebars.compile(
+      '<p>Hello {{customer}},</p><p>Your order <strong>#{{orderId}}</strong> from <strong>{{restaurantName}}</strong> is now <strong>{{status}}</strong>.</p>',
+    )(templateData);
+
+    const text =
+      `Hello ${order.customer}, your order #${order.id} from ` +
+      `${restaurant.name} is now ${status}.`;
+
+    await this.mailer.send({
+      to: owner.email,
+      subject: `Order #${order.id} status: ${status}`,
+      html,
+      text,
+      idempotencyKey: `order-status-${order.id}-${status}`,
+    });
   }
 
   async orderPlaced(order: Order): Promise<void> {
