@@ -1,6 +1,6 @@
 # Addis Eats — Known Gaps
 
-These entries describe current limitations, why they remain, their impact, and the planned point for addressing them. They are not claims that the current course-stage implementation is broken.
+These entries describe current limitations, why they remain, their impact, and the planned point for addressing them. They are not claims that the current course-stage implementation is broken. Every entry records why the limitation remains and when it should be reconsidered.
 
 ## 1. No persistent database
 
@@ -36,3 +36,25 @@ These entries describe current limitations, why they remain, their impact, and t
 - **Why:** The current course stage uses the Postman/Newman collection and a small existing e2e test. The dedicated testing module comes later.
 - **What it affects:** Some cross-module behaviors are verified through Postman workflows rather than a comprehensive automated suite. Postman assertions do not replace a complete unit or integration test suite.
 - **When:** Module 6 introduces the dedicated testing work.
+
+## 6. Support messages are not linked to authenticated users
+
+- **What is missing:** `SupportMessage` does not store a `userId`, and support-message submission and listing remain public.
+- **Why:** The current support workflow permits a message to be submitted without signing in. Changing it to an authenticated, user-owned resource would change the existing support workflow and is not required by the Day73 acceptance criteria.
+- **What it affects:** Support messages cannot be queried or authorized by their submitting account.
+- **When:** Revisit only when the support-message ownership workflow defined.
+
+## 7. Refund status has no transition
+
+- **What is missing:** `REFUNDED` exists in the order status type and seed data, but no transition enters or leaves that status.
+- **Why:** The current capstone records payment method information but does not implement payment settlement or a refund workflow.
+- **What it affects:** An order cannot move into `REFUNDED` through the status endpoint.
+- **When:** Revisit when payment/refund behavior is included in the course scope.
+
+## 8. Staff-assisted order creation is not implemented
+
+- **What was considered:** Allowing staff to place orders either under the staff account or on behalf of a customer.
+- **Decision:** Keep `POST /orders` customer-only. Staff receives 403.
+- **Why:** The two proposed approaches have unresolved ownership and customer-attribution drawbacks.
+- **What it affects:** Staff cannot create an order for a customer through the API.
+- **When:** Reconsider when this functionality is requested and how the customer owner is identified.
