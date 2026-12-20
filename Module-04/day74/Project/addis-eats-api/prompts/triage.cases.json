@@ -1,0 +1,142 @@
+[
+  {
+    "text": "My food never arrived",
+    "expect": {
+      "category": "DELIVERY_FAILURE",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "The courier has not delivered my order",
+    "expect": {
+      "category": "DELIVERY_FAILURE",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "I am still waiting for my order and it is very late",
+    "expect": {
+      "category": "DELIVERY_FAILURE",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "The delivery is late and my order did not arrive",
+    "expect": {
+      "category": "DELIVERY_FAILURE",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "የኔ ምግብ አልደረሰም",
+    "expect": {
+      "category": "DELIVERY_FAILURE",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "The doro wat was cold when it arrived",
+    "expect": {
+      "category": "FOOD_QUALITY",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "The food was stale and did not taste fresh",
+    "expect": {
+      "category": "FOOD_QUALITY",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "My chicken was undercooked",
+    "expect": {
+      "category": "FOOD_QUALITY",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "The shiro was too salty",
+    "expect": {
+      "category": "FOOD_QUALITY",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "ምግቡ ቀዝቃዛ ነበር",
+    "expect": {
+      "category": "FOOD_QUALITY",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "TeleBirr charged me twice for one order",
+    "expect": {
+      "category": "PAYMENT",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "My card was charged twice",
+    "expect": {
+      "category": "PAYMENT",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "The payment failed but money was deducted",
+    "expect": {
+      "category": "PAYMENT",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "I paid twice for this meal",
+    "expect": {
+      "category": "PAYMENT",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "ከቴሌብር ሁለት ጊዜ ገንዘብ ተቆረጠ",
+    "expect": {
+      "category": "PAYMENT",
+      "urgency": "HIGH"
+    }
+  },
+  {
+    "text": "How can I change my phone number?",
+    "expect": {
+      "category": "ACCOUNT",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "I forgot my password and cannot log in",
+    "expect": {
+      "category": "ACCOUNT",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "Please help me update my email address",
+    "expect": {
+      "category": "ACCOUNT",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "ስልክ ቁጥሬን መቀየር እፈልጋለሁ",
+    "expect": {
+      "category": "ACCOUNT",
+      "urgency": "LOW"
+    }
+  },
+  {
+    "text": "ለነገ የጾም ምግብ አለ?",
+    "expect": {
+      "category": "OTHER",
+      "urgency": "LOW"
+    }
+  }
+]
