@@ -27,10 +27,18 @@ export class DishDto implements DishResponse {
    */
   priceSantim!: number;
 
-  /** Public URL for the full-size image, or null before an image is uploaded. */
+  @ApiProperty({
+    nullable: true,
+    example: null,
+    description: 'Public URL for the full-size image, or null before upload.',
+  })
   imageUrl!: string | null;
 
-  /** Public URL for the thumbnail, or null before an image is uploaded. */
+  @ApiProperty({
+    nullable: true,
+    example: null,
+    description: 'Public URL for the thumbnail, or null before upload.',
+  })
   imageThumbUrl!: string | null;
 }
 

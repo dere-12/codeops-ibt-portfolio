@@ -6,7 +6,11 @@ export class LoginDto {
   @IsEmail()
   email!: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    example: 'Customer123!',
+    description: 'Password for the registered account.',
+    writeOnly: true,
+  })
   @IsString()
   password!: string;
 }

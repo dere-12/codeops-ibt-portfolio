@@ -20,9 +20,15 @@ export class UserDto {
 }
 
 export class TokenPairDto {
-  @ApiProperty({ description: 'Short-lived access token.' })
+  @ApiProperty({
+    description: 'Short-lived access token. Send it as a Bearer token.',
+    example: 'example-access-token',
+  })
   accessToken!: string;
 
-  @ApiProperty({ description: 'Longer-lived refresh token.' })
+  @ApiProperty({
+    description: 'Refresh token used to obtain a new token pair.',
+    example: 'example-refresh-token',
+  })
   refreshToken!: string;
 }

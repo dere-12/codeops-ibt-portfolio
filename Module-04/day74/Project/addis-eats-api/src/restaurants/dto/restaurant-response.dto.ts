@@ -27,10 +27,18 @@ export class RestaurantDto implements RestaurantResponse {
    */
   isOpen!: boolean;
 
-  /** Public URL for the full-size image, or null before an image is uploaded. */
+  @ApiProperty({
+    nullable: true,
+    example: null,
+    description: 'Public URL for the full-size image, or null before upload.',
+  })
   imageUrl!: string | null;
 
-  /** Public URL for the thumbnail, or null before an image is uploaded. */
+  @ApiProperty({
+    nullable: true,
+    example: null,
+    description: 'Public URL for the thumbnail, or null before upload.',
+  })
   imageThumbUrl!: string | null;
 }
 
@@ -60,10 +68,20 @@ export class RestaurantListItemDto implements Partial<RestaurantResponse> {
    */
   isOpen?: boolean;
 
-  /** Public URL for the full-size image, when requested. */
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: null,
+    description: 'Public URL for the full-size image, when requested.',
+  })
   imageUrl?: string | null;
 
-  /** Public URL for the thumbnail, when requested. */
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: null,
+    description: 'Public URL for the thumbnail, when requested.',
+  })
   imageThumbUrl?: string | null;
 }
 

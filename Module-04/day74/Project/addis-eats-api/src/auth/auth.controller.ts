@@ -8,13 +8,15 @@ import {
   Req,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiResponse,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
@@ -35,8 +37,19 @@ export class AuthController {
   @Throttle({ strict: { ttl: 3_600_000, limit: 3 } })
   @Post('register')
   @ApiOperation({ summary: 'Register a customer account' })
-  @ApiCreatedResponse({ type: UserDto })
-  @ApiConflictResponse({ description: 'The email is already registered' })
+  @ApiCreatedResponse({
+    type: UserDto,
+    description: 'Customer account created.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Registration data failed validation.',
+  })
+  @ApiConflictResponse({
+    description: 'The email is already registered.',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Registration rate limit exceeded.',
+  })
   register(@Body() dto: RegisterDto): Promise<UserDto> {
     return this.authService.register(dto);
   }
@@ -48,8 +61,19 @@ export class AuthController {
   @ApiOperation({
     summary: 'Authenticate and receive an access/refresh token pair',
   })
-  @ApiOkResponse({ type: TokenPairDto })
-  @ApiUnauthorizedResponse({ description: 'Invalid credentials' })
+  @ApiOkResponse({
+    type: TokenPairDto,
+    description: 'Authentication succeeded.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Login data failed validation.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Invalid credentials.',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Login rate limit exceeded.',
+  })
   login(@Body() dto: LoginDto): Promise<TokenPairDto> {
     return this.authService.login(dto);
   }
@@ -59,8 +83,19 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Rotate the access and refresh token pair' })
-  @ApiOkResponse({ type: TokenPairDto })
-  @ApiUnauthorizedResponse({ description: 'Invalid refresh token' })
+  @ApiOkResponse({
+    type: TokenPairDto,
+    description: 'Token pair rotated.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Refresh-token data failed validation.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Invalid refresh token.',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Refresh rate limit exceeded.',
+  })
   refresh(@Body() dto: RefreshTokenDto): Promise<TokenPairDto> {
     return this.authService.refresh(dto.refreshToken);
   }
@@ -69,7 +104,13 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Revoke the current user refresh-token session' })
-  @ApiResponse({ status: 204, description: 'Refresh-token session revoked' })
+  @ApiResponse({
+    status: 204,
+    description: 'Refresh-token session revoked.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'A valid Bearer access token is required.',
+  })
   async logout(@Req() request: AuthenticatedRequest): Promise<void> {
     await this.authService.logout(request.user.id);
   }
@@ -80,10 +121,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Return the authenticated user' })
   @ApiOkResponse({
     type: UserDto,
-    description: 'Authenticated user information',
+    description: 'Authenticated user information.',
   })
   @ApiUnauthorizedResponse({
-    description: 'A valid Bearer access token is required',
+    description: 'A valid Bearer access token is required.',
   })
   me(@Req() request: AuthenticatedRequest): AuthenticatedRequest['user'] {
     return request.user;

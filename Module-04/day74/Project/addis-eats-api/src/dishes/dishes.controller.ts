@@ -30,8 +30,10 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
@@ -59,6 +61,13 @@ export class DishesController {
   @ApiOperation({
     summary: 'List dishes, optionally filtered by restaurant ID',
   })
+  @ApiQuery({
+    name: 'restaurantId',
+    required: false,
+    type: Number,
+    example: 1,
+    description: 'Filter dishes by restaurant ID.',
+  })
   @ApiOkResponse({ type: PagedDishDto })
   @ApiBadRequestResponse({
     description: 'The restaurantId query parameter must be an integer',
@@ -75,8 +84,12 @@ export class DishesController {
   @Get(':id')
   @ApiOperation({ summary: 'Get one dish by ID' })
   @ApiOkResponse({ type: DishDto })
-  @ApiBadRequestResponse({ description: 'The dish ID must be an integer' })
-  @ApiNotFoundResponse({ description: 'The dish does not exist' })
+  @ApiBadRequestResponse({
+    description: 'The dish ID must be an integer',
+  })
+  @ApiNotFoundResponse({
+    description: 'The dish does not exist',
+  })
   @Header('Cache-Control', 'public, max-age=60')
   findOne(@Param('id', ParseIntPipe) id: number): DishDto {
     return this.dishesService.findOne(id);
@@ -106,6 +119,9 @@ export class DishesController {
     type: DishDto,
     description: 'Dish image uploaded and processed',
   })
+  @ApiUnauthorizedResponse({
+    description: 'A valid Bearer access token is required',
+  })
   @ApiBadRequestResponse({
     description: 'The file field is missing or invalid',
   })
@@ -115,7 +131,10 @@ export class DishesController {
   @ApiNotFoundResponse({
     description: 'The dish does not exist or belongs to another restaurant',
   })
-  @ApiResponse({ status: 413, description: 'The uploaded file exceeds 2 MB' })
+  @ApiResponse({
+    status: 413,
+    description: 'The uploaded file exceeds 2 MB',
+  })
   @ApiResponse({
     status: 422,
     description: 'The file is not an accepted image',
@@ -154,6 +173,9 @@ export class DishesController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a dish name or price' })
   @ApiOkResponse({ type: DishDto, description: 'Dish updated' })
+  @ApiUnauthorizedResponse({
+    description: 'A valid Bearer access token is required',
+  })
   @ApiBadRequestResponse({
     description: 'The dish ID or update data is invalid',
   })
@@ -180,7 +202,12 @@ export class DishesController {
     type: DishDto,
     description: 'Dish created',
   })
-  @ApiBadRequestResponse({ description: 'The dish data failed validation' })
+  @ApiUnauthorizedResponse({
+    description: 'A valid Bearer access token is required',
+  })
+  @ApiBadRequestResponse({
+    description: 'The dish data failed validation',
+  })
   @ApiForbiddenResponse({
     description: 'Only restaurant users may create dishes for their restaurant',
   })

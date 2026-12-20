@@ -29,8 +29,10 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
@@ -59,6 +61,13 @@ export class RestaurantsController {
     summary: 'List restaurants, optionally filtered by area or availability',
   })
   @ApiOkResponse({ type: PagedRestaurantDto })
+  @ApiQuery({
+    name: 'area',
+    required: false,
+    enum: ['Bole', 'Kazanchis', 'Piassa', 'Megenagna'],
+    example: 'Bole',
+    description: 'Filter restaurants by delivery area.',
+  })
   @ApiBadRequestResponse({
     description: 'An area or query parameter is invalid',
   })
@@ -77,7 +86,9 @@ export class RestaurantsController {
   @ApiBadRequestResponse({
     description: 'The restaurant ID must be an integer',
   })
-  @ApiNotFoundResponse({ description: 'The restaurant does not exist' })
+  @ApiNotFoundResponse({
+    description: 'The restaurant does not exist',
+  })
   @Header('Cache-Control', 'public, max-age=60')
   findOne(@Param('id', ParseIntPipe) id: number): RestaurantDto {
     return this.restaurantsService.findOne(id);
@@ -107,6 +118,9 @@ export class RestaurantsController {
     type: RestaurantDto,
     description: 'Restaurant image uploaded and processed',
   })
+  @ApiUnauthorizedResponse({
+    description: 'A valid Bearer access token is required',
+  })
   @ApiBadRequestResponse({
     description: 'The file field is missing or invalid',
   })
@@ -116,7 +130,10 @@ export class RestaurantsController {
   @ApiNotFoundResponse({
     description: 'The restaurant does not exist or is not owned by this user',
   })
-  @ApiResponse({ status: 413, description: 'The uploaded file exceeds 2 MB' })
+  @ApiResponse({
+    status: 413,
+    description: 'The uploaded file exceeds 2 MB',
+  })
   @ApiResponse({
     status: 422,
     description: 'The file is not an accepted image',
@@ -152,6 +169,9 @@ export class RestaurantsController {
   @ApiCreatedResponse({
     type: RestaurantDto,
     description: 'Restaurant created',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'A valid Bearer access token is required',
   })
   @ApiBadRequestResponse({
     description: 'The restaurant data failed validation',

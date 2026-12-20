@@ -1,6 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { Public } from './common/decorators/public.decorator';
 import { AppService } from './app.service';
 
@@ -11,8 +17,15 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get the API welcome message' })
-  @ApiOkResponse({ description: 'Welcome message returned' })
+  @ApiOkResponse({
+    description: 'Welcome message returned',
+    schema: { type: 'string', example: 'Hello World!' },
+  })
+  @ApiUnauthorizedResponse({
+    description: 'A valid Bearer access token is required',
+  })
   getHello(): string {
     return this.appService.getHello();
   }
@@ -23,7 +36,10 @@ export class AppController {
   @ApiOperation({ summary: 'Check whether the API is responding' })
   @ApiOkResponse({
     description: 'The API is responding',
-    schema: { example: { ok: true } },
+    schema: {
+      type: 'object',
+      properties: { ok: { type: 'boolean', example: true } },
+    },
   })
   health(): { ok: true } {
     return { ok: true };
