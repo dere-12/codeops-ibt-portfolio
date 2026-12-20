@@ -2,7 +2,8 @@
 
 ## Day63: Harden and Attack Your Own API
 
-**Review date:** Pending execution
+**Record status:** Day63 baseline review and Day73 re-run are recorded below.
+
 **Environment:** Local development
 **API:** `/api/v1`
 

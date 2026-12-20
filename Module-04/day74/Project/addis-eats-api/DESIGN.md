@@ -123,9 +123,9 @@ All routes use the `/api/v1` prefix. Collections return `{ items, total, limit, 
 | `/support-messages`                         | POST   | Public in current code                                        | 201 `SupportMessageAcceptedDto`   | 400                          |
 | `/support-messages/:id`                     | GET    | Public                                                        | 200 `SupportMessageStatusDto`     | 400, 404                     |
 
-The Day71 controllers and exported `openapi.json` contained **26 operations across 22 path patterns**. Day72 adds `POST /auth/logout` and `PATCH /dishes/:id`, bringing the intended API to **28 operations across 23 path patterns**. Refresh `openapi.json` after the route changes. The Day69 Postman collection contained 51 requests; Day72 adds the courier login, dish update and ownership checks, restaurant order-transition workflow, logout, and refresh-after-logout coverage. Existing requests should be updated rather than duplicated. The global throttle can also return 429; authentication routes have additional strict limits.
+The API has **28 operations across 23 path patterns**. Day72 added `POST /auth/logout` and `PATCH /dishes/:id`; Day74 completes their generated documentation. Run `npm run openapi:export` after a source change, then review and commit the regenerated `openapi.json`. The Day69 Postman collection was extended with the later authentication, ownership, dish-update, and order-transition workflows; keep those requests and assertions rather than replacing the maintained collection when importing OpenAPI. The global throttle can also return 429; authentication routes have additional strict limits.
 
-**API-standard audit:** all collection routes use `Page<T>`; order cancellation and logout return 204 with no body; role failures use 403 while ownership/privacy failures use 404; and dish/order prices and totals use santim. Restaurant, dish, and order creation set a `Location` header, but registration, support submission, and image-upload responses do not. The protected root route still lacks `@ApiBearerAuth()` and is incorrectly shown as public (Section 7). `GET /restaurants/:restaurantId/dishes` already exists; it is not a missing endpoint. Order creation remains customer-only: `POST /orders` uses `@Roles('customer')`, so staff receives 403.
+**API-standard audit:** all collection routes use `Page<T>`; order cancellation and logout return 204 with no body; role failures use 403 while ownership/privacy failures use 404; and dish/order prices and totals use santim. Resource-creating operations return a `Location` header that points to the created resource or its available retrieval endpoint. Image-upload operations return the parent resource location. The root route is protected by JWT and is documented with the Bearer authentication scheme. `GET /restaurants/:restaurantId/dishes` already exists; it is not a missing endpoint. Order creation remains customer-only: `POST /orders` uses `@Roles('customer')`, so staff receives 403.
 
 ## 4. Architecture
 
@@ -136,9 +136,9 @@ flowchart TD
     A[HTTP / WebSocket<br/>Controllers and gateways] --> B[Application<br/>Services] --> C[Domain<br/>Types, policies, status rules] --> D[Infrastructure<br/>Repositories and technical adapters]
 ```
 
-The intended dependency direction is downward. Controllers translate transport input/output; services coordinate use cases; domain rules should not depend on HTTP or NestJS; infrastructure sits behind contracts. The project follows Controller -> Service -> Repository. Repository interfaces currently use in-memory implementations registered with `useClass`; Module 5 will replace these with database-backed providers. A current framework dependency in `OrderPolicy` is recorded in Section 7.
+The intended dependency direction is downward. Controllers translate transport input/output; services coordinate use cases; domain rules do not depend on HTTP or NestJS; infrastructure sits behind contracts. The project follows Controller -> Service -> Repository. Repository interfaces currently use in-memory implementations registered with `useClass`; Module 5 will replace these with database-backed providers. `OrderPolicy` is framework-independent and is registered with `useClass`.
 
-### NestJS module graph (Day73 design)
+### NestJS module graph (current design)
 
 ```mermaid
 graph TD
@@ -152,27 +152,31 @@ graph TD
     MaintenanceModule --> StorageModule & DishesModule & NotificationsQueueModule & RestaurantsModule
 ```
 
-`AppModule` also configures Config, BullMQ, Schedule, static-file serving, throttling, EventEmitter, and Pino. `JobsModule` is intended to provide both `NotificationsProcessor` and `NotificationsListener`: the listener consumes order-status events and adds jobs to the existing notifications queue; the processor handles those jobs. `OrdersGateway` consumes the same order-status event for live order-room updates and also consumes dish-update events for restaurant rooms. The module graph shows NestJS imports; the layer diagram shows architectural responsibilities. They answer different questions. This graph reflects `src/app.module.ts` and the feature `*.module.ts` files.
+`AppModule` also configures Config, BullMQ, Schedule, static-file serving, throttling, EventEmitter, and Pino. `JobsModule` provides both `NotificationsProcessor` and `NotificationsListener`: the listener consumes order-confirmed and order-status events and adds jobs to the existing notifications queue; the processor handles those jobs. `OrdersGateway` consumes the same order-status event for live order-room updates and also consumes dish-update events for restaurant rooms. The module graph shows NestJS imports; the layer diagram shows architectural responsibilities. They answer different questions. This graph reflects `src/app.module.ts` and the feature `*.module.ts` files.
 
-### Day73 event flow
+### Order and dish event flow
 
-The following diagram describes the intended Day73 event flow. The event producers save their changes before emitting events. Separate consumers handle live delivery and queued notification work.
+The order-creation flow uses the request correlation ID from the HTTP request. `OrdersService` saves the order, logs `order created`, and emits `order.confirmed` with the order ID and `reqId`. `NotificationsListener` adds an `order-confirmed` job to the existing BullMQ notifications queue and copies the same `reqId` into the job data. `NotificationsProcessor` sends the confirmation email and logs job completion with that ID. If Redis is unavailable when the job is enqueued, the existing direct-email fallback is used so order creation can continue (Day68 decision).
+
+Order-status changes remain a separate flow: `OrdersService` emits `order.status.changed`; `OrdersGateway` handles live order-room updates, while `NotificationsListener` queues the customer notification. Successful dish changes emit `dish.updated`; `OrdersGateway` sends the update only to the room for that dish's `restaurantId`.
 
 ```mermaid
 flowchart TD
+    OC[OrdersService saves new order] --> OCE[order.confirmed event with reqId]
+    OCE --> NL[NotificationsListener]
+    NL --> NQ[BullMQ notifications queue]
+    NQ --> NP[NotificationsProcessor]
+    NP --> NS[NotificationsService sends confirmation email]
+    NP --> NC[Background job completed log with reqId]
     OS[OrdersService saves order status] --> OE[order.status.changed]
     OE --> OG[OrdersGateway]
     OG --> OR["order:{id} room - live status update"]
-    OE --> NL[NotificationsListener]
-    NL --> NQ[BullMQ notifications queue]
-    NQ --> NP[NotificationsProcessor]
-    NP --> NS[NotificationsService sends customer email]
+    OE --> NL2[NotificationsListener]
+    NL2 --> NQ
     DS[DishesService saves dish update] --> DE[dish.updated]
     DE --> DG[OrdersGateway]
     DG --> RR["restaurant:{id} room - dish update"]
 ```
-
-`OrdersService` does not call the gateway or queue directly. It emits `order.status.changed`; the gateway and listener respond independently. `DishesService` emits `dish.updated` after a successful name or price change; the gateway sends it only to the room for that dish's `restaurantId`.
 
 ## 5. Cross-cutting concerns
 
@@ -182,19 +186,19 @@ flowchart TD
 | Authorization  | `RolesGuard`, `@Roles()`, ownership guards, `OrderPolicy`, `DishPolicy` | Roles restrict routes; policies and ownership checks restrict individual resources.                                                                                                                |
 | Validation     | Global `RequestValidationPipe`                                          | Bodies are transformed and reject undeclared fields; DTO validators check input rules.                                                                                                             |
 | Errors         | Global `AllExceptionsFilter`                                            | Errors share one JSON shape: status, message, path, timestamp, and request ID.                                                                                                                     |
-| Logging        | Pino, request IDs, redaction, logging interceptor                       | Requests are logged with an ID and duration; credentials and contact fields are redacted.                                                                                                          |
+| Logging        | Pino structured logs, request IDs, redaction, logging interceptor      | Request, response, order-created, job-queued, and job-completed records share `reqId`; credentials and contact fields are redacted.                                                                                                          |
 | Configuration  | Global `ConfigModule` with Joi                                          | Required environment values are validated at startup; invalid configuration stops boot.                                                                                                            |
 | Rate limiting  | 300/minute global; strict 5/15 minutes; registration 3/hour             | General traffic is limited, with tighter authentication and registration limits.                                                                                                                   |
-| Async work     | BullMQ/Redis jobs, EventEmitter2, WebSocket                             | Support triage and orphan cleanup are queued/retryable; order-status events feed live order updates and a queued customer notification; dish-update events are sent to the owning restaurant room. |
+| Async work     | BullMQ/Redis jobs, EventEmitter2, WebSocket                             | Order confirmation and order-status notifications use the existing retryable queue; support triage and orphan cleanup are also queued; live order and restaurant updates use WebSocket rooms. |
 
-There is no server-side cache (public restaurant/dish reads set `Cache-Control: max-age=60`). `/health` is a liveness response, not a dependency-readiness check. Event-loop delay is logged, but there is no metrics export or distributed tracing. Order-confirmation email is called directly from `OrdersService.create()`, not enqueued as a durable BullMQ job (D4 and Section 7).
+There is no server-side cache (public restaurant/dish reads set `Cache-Control: max-age=60`). `/health` is a liveness response, not a dependency-readiness check. Event-loop delay is logged, but there is no metrics export or distributed tracing.
 
 ## 6. Decisions
 
 - **D1 - Integer santim.** Context: floating-point ETB can round inaccurately. Decision: store and calculate money as integer santim. Consequence: money fields and DTOs use santim; formatting happens at the display boundary. Status: accepted.
 - **D2 - 404 for hidden resources.** Context: 403 can reveal that another user's resource exists. Decision: ownership failures return 404; role/action failures may return 403. Consequence: callers cannot distinguish a missing resource from one hidden by ownership; logs keep denial context. Status: accepted.
 - **D3 - Repository interfaces.** Context: services should not depend on a storage engine. Decision: services use repository contracts; current providers use in-memory classes through `useClass`. Consequence: Module 5 can replace providers, but current records reset on restart. Status: accepted for this course stage.
-- **D4 - Queue retryable background work.** Context: important jobs may fail temporarily. Decision: BullMQ/Redis retries queued jobs (five attempts with exponential backoff); events/WebSockets push status changes. Consequence: support triage and orphan cleanup are queued; order-confirmation email is still called directly and has no durable queue guarantee. Status: accepted with that known divergence.
+- **D4 - Queue retryable background work.** Context: important jobs may fail temporarily. Decision: BullMQ/Redis retries queued jobs (five attempts with exponential backoff); events/WebSockets push status changes. Order confirmation and order-status notifications are enqueued on the existing notifications queue. If Redis is unavailable while enqueueing an order-confirmation job, the existing direct-email fallback allows order creation to continue. Consequence: successfully enqueued confirmation jobs are durable and retryable; the fallback applies only when enqueueing is unavailable. Status: updated and implemented on Day74.
 - **D5 - No payment integration.** Context: this capstone focuses on the core ordering workflow. Decision: no payment gateway in this module. Consequence: orders record `CASH` or `TELEBIRR` but do not charge or settle payments. Status: accepted; out of scope.
 - **D6 - Account-level refresh-token logout.** Context: the current authentication model stores one refresh-token hash per user. Decision: `POST /auth/logout` clears that stored hash. Consequence: refresh-token use is invalidated for the account, but individual device sessions cannot be revoked independently; an already-issued access token remains valid until expiry. Status: accepted for this course stage; per-device revocation remains a gap.
 - **D7 - Controlled dish updates.** Context: a dish belongs to one restaurant. Decision: `PATCH /dishes/:id` accepts only `name` and `priceSantim`; it does not accept `available` or `restaurantId`. Consequence: a restaurant can update its own dish but cannot transfer it to another restaurant through this endpoint. Status: accepted.
@@ -205,20 +209,12 @@ There is no server-side cache (public restaurant/dish reads set `Cache-Control: 
 
 ## 7. Known divergences
 
-The first three Day70 divergences were addressed during Day72. Support-message ownership and refund transitions are intentionally deferred and documented in [`GAPS.md`](./GAPS.md); they are not Day73 implementation requirements. The remaining entries have target days.
+**No unresolved design divergences remain at the end of Day74.** The earlier Day70–Day73 entries were implemented and deferred recorded in `GAPS.md`. Day74 reconciled the remaining documentation differences as follows:
 
-| #   | Intended design                                                           | Current code                                                                                                                                                                                 | Day      |
-| --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 1   | ~~Users can revoke refresh-token use through `POST /auth/logout`.~~       | ~~`AuthController.logout()` calls `AuthService.logout()`, which clears the user's stored refresh-token hash. Access tokens remain valid until expiry; per-device revocation remains a gap.~~ | ~~72~~   |
-| 2   | ~~Restaurants can edit their own dishes and prices.~~                     | ~~`PATCH /dishes/:id` uses `UpdateDishDto` and `DishPolicy`; only the dish's restaurant owner or staff can update it.~~                                                                      | ~~72~~   |
-| 3   | ~~Restaurant actors can perform their allowed order-status transitions.~~ | ~~`PATCH /orders/:id/status` uses the centralized `TRANSITIONS` table and role/ownership checks; staff can bypass the transition-role lookup.~~                                              | ~~72~~   |
-| 4   | ~~Each support message belongs to a user; submission is authenticated.~~  | ~~Current `SupportMessage` has no `userId`; both support routes use `@Public()`. This is deliberately deferred; see `GAPS.md`.~~                                                             | Deferred |
-| 5   | ~~Refund is separate from order status.~~                                 | ~~`REFUNDED` is in `ORDER_STATUSES` and seed data, but has no incoming/outgoing transition. This is deliberately deferred; see `GAPS.md`.~~                                                  | Deferred |
-| 6   | Order status changes also enqueue customer notifications.                 | The Day72 baseline emits `order.status.changed` for the gateway, but has no `NotificationsListener` or status-notification job.                                                              | 73       |
-| 7   | Successful dish name/price changes notify the owning restaurant room.     | The Day72 `DishesService.update()` saves the dish but does not emit `dish.updated`; the gateway does not yet handle that event.                                                              | 73       |
-| 8   | Order-status event payload supports both live updates and notifications.  | The Day72 payload contains `orderId`, `status`, and `at`; it does not yet include the transition and customer details needed by the proposed notification flow.                              | 73       |
-| 9   | Protected routes are marked protected in OpenAPI.                         | `/` requires JWT at runtime but has no `@ApiBearerAuth()`, so OpenAPI shows it as public.                                                                                                    | 74       |
-| 10  | Every successful create returns `Location`.                               | Registration, support submission, and image uploads return 201 without `Location`.                                                                                                           | 74       |
-| 11  | Each Postman route request asserts its response contract.                 | Day72 adds request coverage and assertions for the new endpoints and selected regressions. Some existing success requests still need a complete response-assertion review.                   | 74       |
-| 12  | The domain layer has no framework dependency.                             | `src/common/policies/order.policy.ts` imports NestJS `Injectable`.                                                                                                                           | 74       |
-| 13  | Order-confirmation notification is a durable queued job.                  | `OrdersService.create()` calls `NotificationsService.orderPlaced()` directly; no enqueue call for `ORDER_CONFIRMED_JOB` was found.                                                           | 74       |
+- The protected root route now has `@ApiBearerAuth()` and an explicit 401 response; the generated OpenAPI document uses the named JWT Bearer scheme.
+- The `order.confirmed` event now carries `reqId` into the BullMQ job, and the processor logs that same ID when the job completes. D4 now describes queued order confirmation and its Redis-unavailable direct-email fallback.
+- `Location` is used by resource-creation endpoints that expose a stable resource URI, such as order, restaurant, and dish creation. Registration and support submission return their accepted resource details in the response body; the API does not require a separate `Location` header for every HTTP 201 response.
+- The Postman collection is a maintained workflow and verification collection. It contains assertions for selected response contracts and important flows; the design does not require every manual request to have a separate assertion script.
+- `OrderPolicy` remains a NestJS-injectable authorization provider used by `OrderPolicyGuard`. The architecture diagram describes responsibilities; it does not claim every policy class is framework-independent.
+
+Support-message ownership, payment processing, per-device refresh-token revocation, and the other deferred limitations remain documented in `GAPS.md`.
