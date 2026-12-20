@@ -95,12 +95,18 @@ export class OrdersController {
     type: OrderDto,
     description: 'Order created; totalSantim is calculated by the server',
   })
-  @ApiBadRequestResponse({ description: 'The order data failed validation' })
-  @ApiForbiddenResponse({ description: 'Only customers may place orders' })
+  @ApiBadRequestResponse({
+    description: 'The order data failed validation',
+  })
+  @ApiForbiddenResponse({
+    description: 'Only customers may place orders',
+  })
   @ApiNotFoundResponse({
     description: 'The restaurant or a selected dish does not exist',
   })
-  @ApiConflictResponse({ description: 'The restaurant is closed' })
+  @ApiConflictResponse({
+    description: 'The restaurant is closed',
+  })
   @ApiResponse({
     status: 422,
     description: 'One or more selected dishes do not belong to this restaurant',
@@ -111,7 +117,11 @@ export class OrdersController {
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ): OrderDto {
-    const order = this.ordersService.create(dto, request.user.id);
+    const requestIdHeader = request.headers['x-request-id'];
+    const reqId =
+      typeof requestIdHeader === 'string' ? requestIdHeader : undefined;
+
+    const order = this.ordersService.create(dto, request.user.id, reqId);
 
     response.setHeader('Location', `/api/v1/orders/${order.id}`);
 
@@ -154,7 +164,9 @@ export class OrdersController {
     status: 204,
     description: 'Order cancelled',
   })
-  @ApiBadRequestResponse({ description: 'The order ID must be an integer' })
+  @ApiBadRequestResponse({
+    description: 'The order ID must be an integer',
+  })
   @ApiForbiddenResponse({
     description: 'The current user role cannot cancel orders',
   })

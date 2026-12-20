@@ -1,7 +1,13 @@
 import type { OrderStatus } from '../orders/order.types';
 
+export const ORDER_CONFIRMED_EVENT = 'order.confirmed';
 export const ORDER_STATUS_CHANGED_EVENT = 'order.status.changed';
 export const DISH_UPDATED_EVENT = 'dish.updated';
+
+export interface OrderConfirmedEvent {
+  orderId: number;
+  reqId?: string;
+}
 
 export interface OrderStatusEvent {
   orderId: number;

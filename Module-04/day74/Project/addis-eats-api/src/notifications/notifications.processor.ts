@@ -36,11 +36,14 @@ export class NotificationsProcessor extends WorkerHost {
     switch (job.name) {
       case ORDER_CONFIRMED_JOB: {
         const { orderId } = job.data as { orderId: number };
+        const reqId =
+          typeof job.data?.reqId === 'string' ? job.data.reqId : undefined;
+
         const markKey = `sent:order-confirmed:${orderId}`;
 
         if (await this.marks.has(markKey)) {
           this.logger.info(
-            { orderId, jobId: job.id },
+            { ...(reqId ? { reqId } : {}), orderId, jobId: job.id },
             'Duplicate order confirmation skipped; it was already sent',
           );
           return;
@@ -52,7 +55,7 @@ export class NotificationsProcessor extends WorkerHost {
         await this.marks.markSent(markKey);
 
         this.logger.info(
-          { orderId, jobId: job.id },
+          { ...(reqId ? { reqId } : {}), orderId, jobId: job.id },
           'Order confirmation email sent by queue worker',
         );
         return;
@@ -65,6 +68,7 @@ export class NotificationsProcessor extends WorkerHost {
           to: OrderStatus;
           at: string;
         };
+
         const order = this.ordersService.findOne(orderId);
 
         if (order.customerId !== customerId) {
@@ -132,6 +136,9 @@ export class NotificationsProcessor extends WorkerHost {
         jobId: job.id,
         attemptsMade: job.attemptsMade,
         durationMs,
+        ...(typeof job.data?.reqId === 'string'
+          ? { reqId: job.data.reqId }
+          : {}),
       },
       'Background job completed',
     );
@@ -144,7 +151,10 @@ export class NotificationsProcessor extends WorkerHost {
         jobName: job?.name,
         jobId: job?.id,
         attemptsMade: job?.attemptsMade,
-        err: error,
+        ...(typeof job?.data?.reqId === 'string'
+          ? { reqId: job.data.reqId }
+          : {}),
+        errorName: error.name,
       },
       'Background job attempt failed',
     );

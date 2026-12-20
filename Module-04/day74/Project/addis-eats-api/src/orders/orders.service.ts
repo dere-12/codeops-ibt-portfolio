@@ -8,9 +8,11 @@ import { DishNotOnMenuError } from '../dishes/dish.errors';
 import { DishesService } from '../dishes/dishes.service';
 import { RestaurantClosedError } from '../restaurants/restaurant.errors';
 import { RestaurantsService } from '../restaurants/restaurants.service';
-import { NotificationsService } from '../notifications/notifications.service';
-import { ORDER_STATUS_CHANGED_EVENT } from '../shared/events';
-import type { OrderStatusEvent } from '../shared/events';
+import {
+  ORDER_CONFIRMED_EVENT,
+  ORDER_STATUS_CHANGED_EVENT,
+} from '../shared/events';
+import type { OrderConfirmedEvent, OrderStatusEvent } from '../shared/events';
 import { InvalidTransitionError, OrderNotFoundError } from './order.errors';
 import { ORDER_REPOSITORY } from './order.tokens';
 import type { OrderRepository } from './order.repository';
@@ -32,7 +34,6 @@ export class OrdersService {
     private readonly restaurantsService: RestaurantsService,
     private readonly dishesService: DishesService,
     private readonly logger: PinoLogger,
-    private readonly notificationsService: NotificationsService,
     private readonly events: EventEmitter2,
   ) {
     this.logger.setContext(OrdersService.name);
@@ -105,7 +106,7 @@ export class OrdersService {
     return order;
   }
 
-  create(input: CreateOrderInput, customerId: number): Order {
+  create(input: CreateOrderInput, customerId: number, reqId?: string): Order {
     const restaurant = this.restaurantsService.findOne(input.restaurantId);
 
     if (!restaurant.isOpen) {
@@ -115,8 +116,10 @@ export class OrdersService {
     const requestedDishIds = [
       ...new Set(input.lines.map((line) => line.dishId)),
     ];
+
     const menuDishes = this.dishesService.findByIds(requestedDishIds);
     const foundDishIds = new Set(menuDishes.map((dish) => dish.id));
+
     const missingDishId = requestedDishIds.find(
       (dishId) => !foundDishIds.has(dishId),
     );
@@ -148,6 +151,7 @@ export class OrdersService {
     });
 
     const totalSantim = this.priceOrder(orderDishes);
+
     const nextId =
       Math.max(0, ...this.repository.all().map((order) => order.id)) + 1;
 
@@ -166,9 +170,21 @@ export class OrdersService {
 
     this.repository.add(order);
 
-    this.logger.info({ orderId: order.id, area: order.area }, 'order created');
+    this.logger.info(
+      {
+        ...(reqId ? { reqId } : {}),
+        orderId: order.id,
+        area: order.area,
+      },
+      'order created',
+    );
 
-    void this.notificationsService.orderPlaced(order);
+    const event: OrderConfirmedEvent = {
+      orderId: order.id,
+      ...(reqId ? { reqId } : {}),
+    };
+
+    this.events.emit(ORDER_CONFIRMED_EVENT, event);
 
     return order;
   }
@@ -191,6 +207,7 @@ export class OrdersService {
     }
 
     const updatedOrder: Order = { ...order, status: next };
+
     this.repository.add(updatedOrder);
 
     const event: OrderStatusEvent = {

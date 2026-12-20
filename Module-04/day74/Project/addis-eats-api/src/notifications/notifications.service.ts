@@ -94,6 +94,7 @@ export class NotificationsService {
     }
 
     const restaurant = this.restaurantsService.findOne(order.restaurantId);
+
     const templateData = {
       customer: order.customer,
       orderId: order.id,
@@ -118,7 +119,7 @@ export class NotificationsService {
     });
   }
 
-  async orderPlaced(order: Order): Promise<void> {
+  async orderPlaced(order: Order, reqId?: string): Promise<void> {
     const idempotencyKey = `order-confirmed:${order.id}`;
 
     if (this.fallbackSentKeys.has(idempotencyKey)) {
@@ -133,7 +134,11 @@ export class NotificationsService {
       this.fallbackSentKeys.delete(idempotencyKey);
 
       this.logger.error(
-        { orderId: order.id, err: error },
+        {
+          ...(reqId ? { reqId } : {}),
+          orderId: order.id,
+          errorName: error instanceof Error ? error.name : 'UnknownError',
+        },
         'Order confirmation email fallback failed',
       );
     }

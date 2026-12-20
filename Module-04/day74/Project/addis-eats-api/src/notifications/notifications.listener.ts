@@ -3,10 +3,16 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { Queue } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
-import { ORDER_STATUS_CHANGED_EVENT } from '../shared/events';
-import type { OrderStatusEvent } from '../shared/events';
+import { OrdersService } from '../orders/orders.service';
+import {
+  ORDER_CONFIRMED_EVENT,
+  ORDER_STATUS_CHANGED_EVENT,
+} from '../shared/events';
+import type { OrderConfirmedEvent, OrderStatusEvent } from '../shared/events';
+import { NotificationsService } from './notifications.service';
 import {
   NOTIFICATIONS_QUEUE,
+  ORDER_CONFIRMED_JOB,
   ORDER_STATUS_CHANGED_JOB,
 } from './notifications.constants';
 
@@ -16,8 +22,48 @@ export class NotificationsListener {
     @InjectQueue(NOTIFICATIONS_QUEUE)
     private readonly queue: Queue,
     private readonly logger: PinoLogger,
+    private readonly ordersService: OrdersService,
+    private readonly notificationsService: NotificationsService,
   ) {
     this.logger.setContext(NotificationsListener.name);
+  }
+
+  @OnEvent(ORDER_CONFIRMED_EVENT)
+  async enqueueOrderConfirmation(event: OrderConfirmedEvent): Promise<void> {
+    try {
+      const job = await this.queue.add(
+        ORDER_CONFIRMED_JOB,
+        {
+          orderId: event.orderId,
+          ...(event.reqId ? { reqId: event.reqId } : {}),
+        },
+        {
+          jobId: `order-confirmed-${event.orderId}`,
+        },
+      );
+
+      this.logger.info(
+        {
+          ...(event.reqId ? { reqId: event.reqId } : {}),
+          orderId: event.orderId,
+          jobId: job.id,
+          jobName: ORDER_CONFIRMED_JOB,
+        },
+        'order confirmation job queued',
+      );
+    } catch (error) {
+      this.logger.warn(
+        {
+          ...(event.reqId ? { reqId: event.reqId } : {}),
+          orderId: event.orderId,
+          errorName: error instanceof Error ? error.name : 'UnknownError',
+        },
+        'Order confirmation queue unavailable; using direct email fallback',
+      );
+
+      const order = this.ordersService.findOne(event.orderId);
+      await this.notificationsService.orderPlaced(order, event.reqId);
+    }
   }
 
   @OnEvent(ORDER_STATUS_CHANGED_EVENT)
@@ -39,7 +85,11 @@ export class NotificationsListener {
       );
     } catch (error) {
       this.logger.error(
-        { orderId: event.orderId, to: event.to, err: error },
+        {
+          orderId: event.orderId,
+          status: event.to,
+          errorName: error instanceof Error ? error.name : 'UnknownError',
+        },
         'Could not enqueue order status notification',
       );
     }
