@@ -137,8 +137,10 @@ import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
           },
 
           customProps: (req) => ({
-            requestId: (req as typeof req & { id: string }).id,
+            reqId: (req as typeof req & { id: string | number }).id,
           }),
+
+          autoLogging: false,
 
           redact: {
             paths: [
@@ -151,6 +153,8 @@ import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
               'req.body.refreshToken',
               'req.body.phone',
               'req.body.telebirrPhone',
+              'req.body.email',
+              'req.body.address',
               'authorization',
               'cookie',
               'accessToken',
@@ -160,6 +164,10 @@ import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
               'refreshHash',
               'phone',
               'telebirrPhone',
+              'email',
+              '*.email',
+              'address',
+              '*.address',
               '*.phone',
               '*.telebirrPhone',
             ],
