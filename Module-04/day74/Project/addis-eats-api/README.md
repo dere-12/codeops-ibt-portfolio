@@ -178,8 +178,6 @@ After export:
 4. Import `openapi.json` into Postman as a separate collection, for example `Addis Eats API — OpenAPI review`.
 5. Compare the generated collection with the maintained `Addis Eats API` collection.
 
-Keep the existing manually organised Postman collection. It contains the requests and assertions used by Newman. Do not replace it with the generated OpenAPI collection or remove its tests during documentation review.
-
 ## 6. Architecture overview
 
 The application follows a Controller → Service → Repository structure:
@@ -188,18 +186,13 @@ The application follows a Controller → Service → Repository structure:
 - **Service:** coordinates application rules and operations.
 - **Repository:** provides access to the data used by a service. The current implementations are in memory.
 
-Repository implementations are registered through NestJS providers using the `useClass` pattern.
-
-The main feature modules include authentication, orders, restaurants, dishes, support, and background jobs. Supporting modules provide configuration, storage, mail, Redis, notifications, and other shared services.
-
-`AppModule` registers the feature modules and the global request pipeline. The pipeline includes throttling, JWT authentication, role authorization, request logging, timeout handling, exception formatting, and request validation. Middleware assigns or accepts a request ID so related HTTP and background-job log entries can be correlated.
-
 The project also uses:
 
-- **BullMQ and Redis** for queued work such as order-status notifications, support triage, and maintenance jobs.
+- **BullMQ and Redis** for order-confirmation emails, order-status notifications, support triage, and maintenance jobs. If Redis is unavailable when a confirmation job is added, the existing direct-email fallback lets order creation continue.
 - **EventEmitter2** to publish application events without making the service depend directly on each event consumer.
 - **WebSockets** to deliver live order-status and restaurant-scoped dish updates.
 - **Pino** for structured application logs.
+- **Event-loop monitoring** measures delay every 10 seconds. Measurements are written only at `debug` level; set `LOG_LEVEL=debug` in `.env` to display them.
 - **Swagger/OpenAPI** to describe the HTTP API.
 
 The diagrams and detailed module relationships are maintained in `DESIGN.md`.
@@ -215,4 +208,3 @@ Read the project documents in this order when learning the application:
 | `SECURITY.md`          | Security configuration, Day63 checks, and the Day73 security re-run.                               |
 | `AUDIT.md`             | Project inventory, source-audit notes, and authorization-matrix instructions.                      |
 | `docs/api-standard.md` | API response shape, status codes, headers, and conventions.                                        |
-| `demo.md`              | Day74 eight-step demonstration guide, expected results, fallback, and rehearsal record.            |
