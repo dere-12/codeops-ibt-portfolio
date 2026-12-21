@@ -26,7 +26,6 @@ export class LocalStorageService implements StorageService {
     try {
       await unlink(fullPath);
     } catch (error) {
-      // A retry after a partial sweep may revisit a file already deleted.
       if (
         typeof error === 'object' &&
         error !== null &&
