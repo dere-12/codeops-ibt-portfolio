@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Addis Eats - Live Orders</title>
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f4f5f7;
+        color: #20242a;
+        font-family: system-ui, sans-serif;
+      }
+
+      main {
+        max-width: 900px;
+        margin: 0 auto;
+      }
+
+      section {
+        margin: 18px 0;
+        padding: 18px;
+        background: white;
+        border: 1px solid #d9dde3;
+        border-radius: 10px;
+      }
+
+      label {
+        display: block;
+        margin: 12px 0;
+        font-weight: 600;
+      }
+
+      input {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        margin-top: 6px;
+        padding: 10px;
+        border: 1px solid #aeb6c2;
+        border-radius: 6px;
+        font: inherit;
+      }
+
+      button {
+        margin: 6px 6px 6px 0;
+        padding: 9px 14px;
+        border: 0;
+        border-radius: 6px;
+        background: #243b53;
+        color: white;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .muted {
+        color: #596579;
+        font-size: 0.92rem;
+      }
+
+      .status {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 6px;
+        background: #e8ebef;
+      }
+
+      pre {
+        min-height: 70px;
+        max-height: 260px;
+        overflow: auto;
+        padding: 12px;
+        background: #111827;
+        color: #e5e7eb;
+        border-radius: 6px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <h1>Addis Eats - Live Orders</h1>
+
+      <p class="muted">
+        Development test client for Day66 order events and Day73 restaurant dish
+        updates. A restaurant account automatically joins its own restaurant
+        room. Open this page in two browsers: connect one with the restaurant
+        account and the other with a customer account. Only the restaurant
+        account should receive that restaurant's dish updates.
+      </p>
+
+      <section>
+        <h2>Connection</h2>
+
+        <label>
+          API base URL
+          <input id="apiUrl" value="http://localhost:3000" autocomplete="url" />
+        </label>
+
+        <label>
+          Access token
+          <input
+            id="accessToken"
+            type="password"
+            placeholder="Paste accessToken from POST /api/v1/auth/login"
+            autocomplete="off"
+          />
+        </label>
+
+        <button id="connectButton">Connect</button>
+        <button id="disconnectButton" disabled>Disconnect</button>
+
+        <span id="connectionState" class="status"> Disconnected </span>
+
+        <p class="muted">
+          Leave the token empty when testing that an unauthenticated socket is
+          disconnected.
+        </p>
+      </section>
+
+      <section>
+        <h2>Watch an order</h2>
+
+        <label>
+          Order ID
+          <input id="orderId" type="number" min="1" step="1" value="3" />
+        </label>
+
+        <button id="watchButton" disabled>Watch order</button>
+        <button id="unwatchButton" disabled>Stop watching</button>
+
+        <h3>Latest REST order state</h3>
+        <pre id="orderState">No order fetched yet.</pre>
+      </section>
+
+      <section>
+        <h2>Connection and event log</h2>
+
+        <button id="clearButton">Clear log</button>
+
+        <pre id="eventLog" aria-live="polite">
+Ready. Connect with an access token, then watch an order.
+      </pre>
+      </section>
+    </main>
+
+    <script>
+      const apiUrlInput = document.getElementById('apiUrl');
+      const tokenInput = document.getElementById('accessToken');
+      const orderIdInput = document.getElementById('orderId');
+
+      const connectButton = document.getElementById('connectButton');
+      const disconnectButton = document.getElementById('disconnectButton');
+      const watchButton = document.getElementById('watchButton');
+      const unwatchButton = document.getElementById('unwatchButton');
+
+      const connectionState = document.getElementById('connectionState');
+      const orderState = document.getElementById('orderState');
+      const eventLog = document.getElementById('eventLog');
+
+      let socket = null;
+      let watchedOrderId = null;
+
+      function apiBaseUrl() {
+        return apiUrlInput.value.trim().replace(/\/+$/, '');
+      }
+
+      function writeLog(message, details) {
+        const time = new Date().toLocaleTimeString();
+
+        const extra =
+          details === undefined ? '' : `\n${JSON.stringify(details, null, 2)}`;
+
+        const line = `[${time}] ${message}${extra}`;
+
+        eventLog.textContent = `${eventLog.textContent}\n\n${line}`.trim();
+
+        eventLog.scrollTop = eventLog.scrollHeight;
+      }
+
+      function updateConnectionUI(connected) {
+        connectionState.textContent = connected ? 'Connected' : 'Disconnected';
+
+        connectButton.disabled = connected;
+        disconnectButton.disabled = !socket;
+        watchButton.disabled = !connected;
+        unwatchButton.disabled = !connected || watchedOrderId === null;
+      }
+
+      async function fetchCurrentOrder() {
+        if (watchedOrderId === null) return;
+
+        const token = tokenInput.value.trim();
+
+        try {
+          const response = await fetch(
+            `${apiBaseUrl()}/api/v1/orders/${watchedOrderId}`,
+            {
+              headers: token ? { Authorization: `Bearer ${token}` } : {},
+              cache: 'no-store',
+            },
+          );
+
+          const result = await response.json().catch(() => null);
+
+          if (!response.ok) {
+            throw new Error(result?.message ?? `HTTP ${response.status}`);
+          }
+
+          orderState.textContent = JSON.stringify(result, null, 2);
+
+          writeLog(`Fetched order ${watchedOrderId} from the REST API.`);
+        } catch (error) {
+          orderState.textContent =
+            error instanceof Error ? error.message : String(error);
+
+          writeLog(
+            'Could not fetch the current order.',
+            orderState.textContent,
+          );
+        }
+      }
+
+      function requestWatchAndRefresh() {
+        if (!socket?.connected || watchedOrderId === null) return;
+
+        const orderId = watchedOrderId;
+
+        writeLog(`Requesting to watch order ${orderId}.`);
+
+        socket.emit('watchOrder', { orderId }, (acknowledgement) => {
+          writeLog('watchOrder acknowledgement received.', acknowledgement);
+        });
+
+        void fetchCurrentOrder();
+      }
+
+      function connect() {
+        if (typeof window.io !== 'function') {
+          writeLog(
+            'Socket.IO client did not load. Check your internet connection and reload this page.',
+          );
+          return;
+        }
+
+        if (socket) {
+          socket.disconnect();
+          socket = null;
+        }
+
+        socket = window.io(`${apiBaseUrl()}/orders`, {
+          auth: {
+            token: tokenInput.value.trim(),
+          },
+          reconnection: true,
+        });
+
+        socket.on('connect', () => {
+          writeLog(`Connected. Socket ID: ${socket.id}`);
+
+          updateConnectionUI(true);
+
+          requestWatchAndRefresh();
+        });
+
+        socket.on('disconnect', (reason) => {
+          writeLog(`Disconnected: ${reason}`);
+          updateConnectionUI(false);
+        });
+
+        socket.on('connect_error', (error) => {
+          writeLog(`Connection error: ${error.message}`);
+        });
+
+        socket.on('watching', (data) => {
+          writeLog('Joined order room.', data);
+        });
+
+        socket.on('unwatching', (data) => {
+          writeLog('Left order room.', data);
+        });
+
+        socket.on('exception', (error) => {
+          writeLog('WebSocket exception.', error);
+        });
+
+        socket.on('order.status', (event) => {
+          writeLog('Received order.status event.', event);
+
+          if (event.orderId === watchedOrderId) {
+            orderState.textContent = JSON.stringify(event, null, 2);
+          }
+        });
+
+        socket.on('order.cancelled', (event) => {
+          writeLog('Received order.cancelled event.', event);
+
+          if (event.orderId === watchedOrderId) {
+            orderState.textContent = JSON.stringify(event, null, 2);
+          }
+        });
+
+        socket.on('dish.updated', (event) => {
+          writeLog('Received dish.updated event for this restaurant.', event);
+        });
+
+        updateConnectionUI(false);
+        writeLog('Connection attempt started.');
+      }
+
+      connectButton.addEventListener('click', connect);
+
+      disconnectButton.addEventListener('click', () => {
+        if (socket) {
+          socket.disconnect();
+          socket = null;
+        }
+
+        watchedOrderId = null;
+        updateConnectionUI(false);
+
+        writeLog('Client disconnected manually.');
+      });
+
+      watchButton.addEventListener('click', () => {
+        const orderId = Number(orderIdInput.value);
+
+        if (!Number.isInteger(orderId) || orderId < 1) {
+          writeLog('Enter a positive integer order ID.');
+          return;
+        }
+
+        if (!socket?.connected) {
+          writeLog('Connect first, then watch an order.');
+          return;
+        }
+
+        watchedOrderId = orderId;
+        updateConnectionUI(true);
+        requestWatchAndRefresh();
+      });
+
+      unwatchButton.addEventListener('click', () => {
+        if (!socket?.connected || watchedOrderId === null) return;
+
+        const orderId = watchedOrderId;
+
+        socket.emit('unwatchOrder', { orderId }, (acknowledgement) => {
+          writeLog('unwatchOrder acknowledgement received.', acknowledgement);
+        });
+
+        watchedOrderId = null;
+        updateConnectionUI(true);
+
+        writeLog(`Requested to stop watching order ${orderId}.`);
+      });
+
+      document.getElementById('clearButton').addEventListener('click', () => {
+        eventLog.textContent = 'Log cleared.';
+      });
+    </script>
+  </body>
+</html>
