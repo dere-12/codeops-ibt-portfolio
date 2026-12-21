@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import Handlebars from 'handlebars';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { PinoLogger } from 'nestjs-pino';
 import { RestaurantsService } from '../restaurants/restaurants.service';
 import { UsersService } from '../users/users.service';
 import { formatEtb } from '../common/mail/format-etb';
@@ -23,16 +22,13 @@ export class NotificationsService {
     private readonly usersService: UsersService,
     private readonly restaurantsService: RestaurantsService,
     private readonly config: ConfigService,
-    private readonly logger: PinoLogger,
   ) {
-    this.logger.setContext(NotificationsService.name);
-
     Handlebars.registerHelper('formatEtb', (santim: number) =>
       formatEtb(santim),
     );
   }
 
-  async sendOrderConfirmation(order: Order): Promise<void> {
+  async sendOrderConfirmation(order: Order, eventId: string): Promise<void> {
     const owner = this.usersService.findById(order.customerId);
 
     if (!owner) {
@@ -75,7 +71,7 @@ export class NotificationsService {
       subject: `Order from ${restaurant.name}: ${formatEtb(order.totalSantim)}`,
       html,
       text,
-      idempotencyKey: `order-confirmed-${order.id}`,
+      idempotencyKey: `order-confirmed-${eventId}`,
     };
 
     await this.mailer.send(input);
@@ -119,8 +115,8 @@ export class NotificationsService {
     });
   }
 
-  async orderPlaced(order: Order, reqId?: string): Promise<void> {
-    const idempotencyKey = `order-confirmed:${order.id}`;
+  async orderPlaced(order: Order, eventId: string): Promise<void> {
+    const idempotencyKey = `order-confirmed:${eventId}`;
 
     if (this.fallbackSentKeys.has(idempotencyKey)) {
       return;
@@ -129,18 +125,10 @@ export class NotificationsService {
     this.fallbackSentKeys.add(idempotencyKey);
 
     try {
-      await this.sendOrderConfirmation(order);
+      await this.sendOrderConfirmation(order, eventId);
     } catch (error) {
       this.fallbackSentKeys.delete(idempotencyKey);
-
-      this.logger.error(
-        {
-          ...(reqId ? { reqId } : {}),
-          orderId: order.id,
-          errorName: error instanceof Error ? error.name : 'UnknownError',
-        },
-        'Order confirmation email fallback failed',
-      );
+      throw error;
     }
   }
 }

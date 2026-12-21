@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PinoLogger } from 'nestjs-pino';
@@ -180,6 +181,7 @@ export class OrdersService {
     );
 
     const event: OrderConfirmedEvent = {
+      eventId: randomUUID(),
       orderId: order.id,
       ...(reqId ? { reqId } : {}),
     };

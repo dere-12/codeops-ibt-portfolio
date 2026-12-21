@@ -15,6 +15,38 @@ import {
   SUPPORT_TRIAGE_JOB,
 } from './notifications.constants';
 
+function sanitizeLogText(value: string): string {
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/eyJ[^\s"'`]+/g, '[redacted-token]')
+    .replace(/\+251[0-9]*/g, '[redacted-phone]')
+    .replace(/\b09[0-9]{8}\b/g, '[redacted-phone]');
+}
+
+function safeErrorDetails(error: unknown, depth = 0): Record<string, unknown> {
+  if (depth >= 4) {
+    return { type: 'CauseDepthLimit' };
+  }
+
+  if (!(error instanceof Error)) {
+    return {
+      type: 'NonErrorThrown',
+      message: sanitizeLogText(String(error)),
+    };
+  }
+
+  const cause = (error as Error & { cause?: unknown }).cause;
+
+  return {
+    type: error.name,
+    message: sanitizeLogText(error.message),
+    ...(error.stack ? { stack: sanitizeLogText(error.stack) } : {}),
+    ...(cause !== undefined
+      ? { cause: safeErrorDetails(cause, depth + 1) }
+      : {}),
+  };
+}
+
 @Processor(
   { name: NOTIFICATIONS_QUEUE, configKey: 'producer' },
   { concurrency: 1 },
@@ -36,14 +68,25 @@ export class NotificationsProcessor extends WorkerHost {
     switch (job.name) {
       case ORDER_CONFIRMED_JOB: {
         const { orderId } = job.data as { orderId: number };
+
         const reqId =
           typeof job.data?.reqId === 'string' ? job.data.reqId : undefined;
 
-        const markKey = `sent:order-confirmed:${orderId}`;
+        const eventId =
+          typeof job.data?.eventId === 'string'
+            ? job.data.eventId
+            : String(orderId);
+
+        const markKey = `sent:order-confirmed:${eventId}`;
 
         if (await this.marks.has(markKey)) {
           this.logger.info(
-            { ...(reqId ? { reqId } : {}), orderId, jobId: job.id },
+            {
+              ...(reqId ? { reqId } : {}),
+              eventId,
+              orderId,
+              jobId: job.id,
+            },
             'Duplicate order confirmation skipped; it was already sent',
           );
           return;
@@ -51,13 +94,9 @@ export class NotificationsProcessor extends WorkerHost {
 
         const order = this.ordersService.findOne(orderId);
 
-        await this.notificationsService.sendOrderConfirmation(order);
+        await this.notificationsService.sendOrderConfirmation(order, eventId);
         await this.marks.markSent(markKey);
 
-        this.logger.info(
-          { ...(reqId ? { reqId } : {}), orderId, jobId: job.id },
-          'Order confirmation email sent by queue worker',
-        );
         return;
       }
 
@@ -125,17 +164,19 @@ export class NotificationsProcessor extends WorkerHost {
 
   @OnWorkerEvent('completed')
   onCompleted(job: Job): void {
-    const durationMs =
+    const ms =
       job.processedOn !== undefined && job.finishedOn !== undefined
         ? job.finishedOn - job.processedOn
         : undefined;
 
     this.logger.info(
       {
-        jobName: job.name,
+        job: job.name,
         jobId: job.id,
-        attemptsMade: job.attemptsMade,
-        durationMs,
+        orderId: job.data?.orderId,
+        eventId: job.data?.eventId,
+        ms,
+        attempts: (job.attemptsMade ?? 0) + 1,
         ...(typeof job.data?.reqId === 'string'
           ? { reqId: job.data.reqId }
           : {}),
@@ -148,13 +189,15 @@ export class NotificationsProcessor extends WorkerHost {
   onFailed(job: Job | undefined, error: Error): void {
     this.logger.error(
       {
-        jobName: job?.name,
+        job: job?.name,
         jobId: job?.id,
-        attemptsMade: job?.attemptsMade,
+        orderId: job?.data?.orderId,
+        eventId: job?.data?.eventId,
+        attempts: job?.attemptsMade,
         ...(typeof job?.data?.reqId === 'string'
           ? { reqId: job.data.reqId }
           : {}),
-        errorName: error.name,
+        error: safeErrorDetails(error),
       },
       'Background job attempt failed',
     );

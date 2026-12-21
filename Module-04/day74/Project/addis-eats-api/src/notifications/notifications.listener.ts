@@ -16,6 +16,38 @@ import {
   ORDER_STATUS_CHANGED_JOB,
 } from './notifications.constants';
 
+function sanitizeLogText(value: string): string {
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/eyJ[^\s"'`]+/g, '[redacted-token]')
+    .replace(/\+251[0-9]*/g, '[redacted-phone]')
+    .replace(/\b09[0-9]{8}\b/g, '[redacted-phone]');
+}
+
+function safeErrorDetails(error: unknown, depth = 0): Record<string, unknown> {
+  if (depth >= 4) {
+    return { type: 'CauseDepthLimit' };
+  }
+
+  if (!(error instanceof Error)) {
+    return {
+      type: 'NonErrorThrown',
+      message: sanitizeLogText(String(error)),
+    };
+  }
+
+  const cause = (error as Error & { cause?: unknown }).cause;
+
+  return {
+    type: error.name,
+    message: sanitizeLogText(error.message),
+    ...(error.stack ? { stack: sanitizeLogText(error.stack) } : {}),
+    ...(cause !== undefined
+      ? { cause: safeErrorDetails(cause, depth + 1) }
+      : {}),
+  };
+}
+
 @Injectable()
 export class NotificationsListener {
   constructor(
@@ -34,20 +66,22 @@ export class NotificationsListener {
       const job = await this.queue.add(
         ORDER_CONFIRMED_JOB,
         {
+          eventId: event.eventId,
           orderId: event.orderId,
           ...(event.reqId ? { reqId: event.reqId } : {}),
         },
         {
-          jobId: `order-confirmed-${event.orderId}`,
+          jobId: `order-confirmed-${event.eventId}`,
         },
       );
 
       this.logger.info(
         {
           ...(event.reqId ? { reqId: event.reqId } : {}),
+          eventId: event.eventId,
           orderId: event.orderId,
           jobId: job.id,
-          jobName: ORDER_CONFIRMED_JOB,
+          job: ORDER_CONFIRMED_JOB,
         },
         'order confirmation job queued',
       );
@@ -55,14 +89,27 @@ export class NotificationsListener {
       this.logger.warn(
         {
           ...(event.reqId ? { reqId: event.reqId } : {}),
+          eventId: event.eventId,
           orderId: event.orderId,
-          errorName: error instanceof Error ? error.name : 'UnknownError',
+          error: safeErrorDetails(error),
         },
         'Order confirmation queue unavailable; using direct email fallback',
       );
 
-      const order = this.ordersService.findOne(event.orderId);
-      await this.notificationsService.orderPlaced(order, event.reqId);
+      try {
+        const order = this.ordersService.findOne(event.orderId);
+        await this.notificationsService.orderPlaced(order, event.eventId);
+      } catch (fallbackError) {
+        this.logger.error(
+          {
+            ...(event.reqId ? { reqId: event.reqId } : {}),
+            eventId: event.eventId,
+            orderId: event.orderId,
+            error: safeErrorDetails(fallbackError),
+          },
+          'Order confirmation fallback failed',
+        );
+      }
     }
   }
 
@@ -88,7 +135,7 @@ export class NotificationsListener {
         {
           orderId: event.orderId,
           status: event.to,
-          errorName: error instanceof Error ? error.name : 'UnknownError',
+          error: safeErrorDetails(error),
         },
         'Could not enqueue order status notification',
       );

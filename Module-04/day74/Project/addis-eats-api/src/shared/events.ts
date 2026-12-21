@@ -5,6 +5,8 @@ export const ORDER_STATUS_CHANGED_EVENT = 'order.status.changed';
 export const DISH_UPDATED_EVENT = 'dish.updated';
 
 export interface OrderConfirmedEvent {
+  eventId: string;
+
   orderId: number;
   reqId?: string;
 }
