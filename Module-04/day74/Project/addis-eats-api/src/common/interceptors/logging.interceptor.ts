@@ -1,4 +1,4 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
   CallHandler,
   ExecutionContext,
@@ -7,7 +7,6 @@ import type {
 import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import type { Observable } from 'rxjs';
-import { tap } from 'rxjs';
 
 type RequestWithLogContext = Request & {
   id?: string | number;
@@ -56,21 +55,6 @@ export class LoggingInterceptor implements NestInterceptor {
       );
     });
 
-    return next.handle().pipe(
-      tap({
-        error: (error: unknown) => {
-          this.logger.warn(
-            {
-              ...(reqId ? { reqId } : {}),
-              statusCode:
-                error instanceof HttpException ? error.getStatus() : 500,
-              durationMs: Date.now() - startedAt,
-              errorName: error instanceof Error ? error.name : 'UnknownError',
-            },
-            'http request failed',
-          );
-        },
-      }),
-    );
+    return next.handle();
   }
 }

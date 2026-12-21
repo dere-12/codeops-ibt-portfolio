@@ -1,6 +1,7 @@
-import { Catch, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { Catch, HttpException, HttpStatus } from '@nestjs/common';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { PinoLogger } from 'nestjs-pino';
 import { DishNotOnMenuError } from '../../dishes/dish.errors';
 import {
   InvalidTransitionError,
@@ -9,16 +10,59 @@ import {
 import { RestaurantClosedError } from '../../restaurants/restaurant.errors';
 import { ResourceNotFoundError } from '../errors/resource-not-found.error';
 
+type RequestWithId = Request & {
+  id?: string | number;
+};
+
+function sanitizeLogText(value: string): string {
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/eyJ[^\s"'`]+/g, '[redacted-token]')
+    .replace(/\+251[0-9]*/g, '[redacted-phone]')
+    .replace(/\b09[0-9]{8}\b/g, '[redacted-phone]');
+}
+
+function safeErrorDetails(error: unknown, depth = 0): Record<string, unknown> {
+  if (depth >= 4) {
+    return { type: 'CauseDepthLimit' };
+  }
+
+  if (!(error instanceof Error)) {
+    return {
+      type: 'NonErrorThrown',
+      message: sanitizeLogText(String(error)),
+    };
+  }
+
+  const cause = (error as Error & { cause?: unknown }).cause;
+
+  return {
+    type: error.name,
+    message: sanitizeLogText(error.message),
+    ...(error.stack ? { stack: sanitizeLogText(error.stack) } : {}),
+    ...(cause !== undefined
+      ? { cause: safeErrorDetails(cause, depth + 1) }
+      : {}),
+  };
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger(AllExceptionsFilter.name);
+  constructor(private readonly logger: PinoLogger) {
+    this.logger.setContext(AllExceptionsFilter.name);
+  }
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const context = host.switchToHttp();
     const response = context.getResponse<Response>();
-    const request = context.getRequest<Request>();
+    const request = context.getRequest<RequestWithId>();
 
     const { status, message } = this.translate(exception);
+    const headerRequestId = request.headers['x-request-id'];
+
+    const reqId =
+      request.id?.toString() ??
+      (typeof headerRequestId === 'string' ? headerRequestId : undefined);
 
     if (status === HttpStatus.TOO_MANY_REQUESTS) {
       const retryAfter =
@@ -30,8 +74,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     }
 
+    const logContext = {
+      ...(reqId ? { reqId } : {}),
+      statusCode: status,
+      method: request.method,
+      path: request.url,
+      error: safeErrorDetails(exception),
+    };
+
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error(exception);
+      this.logger.error(logContext, 'HTTP request failed');
+    } else {
+      this.logger.warn(logContext, 'HTTP request rejected');
     }
 
     response.status(status).json({
@@ -39,7 +93,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message,
       path: request.url,
       timestamp: new Date().toISOString(),
-      requestId: request.headers['x-request-id'] ?? null,
+      requestId: reqId ?? null,
     });
   }
 
@@ -49,7 +103,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
   } {
     if (exception instanceof HttpException) {
       const body = exception.getResponse();
-
       const status = exception.getStatus();
 
       return {

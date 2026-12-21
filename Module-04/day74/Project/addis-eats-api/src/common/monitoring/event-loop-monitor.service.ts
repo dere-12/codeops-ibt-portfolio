@@ -18,7 +18,7 @@ export class EventLoopMonitorService implements OnModuleInit, OnModuleDestroy {
       const meanMs = this.histogram.mean / 1e6;
       const p99Ms = this.histogram.percentile(99) / 1e6;
 
-      this.logger.info(
+      this.logger.debug(
         {
           loopMeanMs: Number.isFinite(meanMs)
             ? Number(meanMs.toFixed(1))
